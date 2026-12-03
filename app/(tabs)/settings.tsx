@@ -618,6 +618,13 @@ export default function SettingsScreen() {
       onPress: () => router.push('/goalsManage'),
     },
     {
+      icon: 'calendar' as const,
+      title: 'Calendário de Transações',
+      subtitle: 'Ver suas transações por dia como eventos',
+      accentColor: colors.primaryGold,
+      onPress: () => router.push('/transactionsCalendar'),
+    },
+    {
       icon: 'info' as const,
       title: 'Sobre o App',
       subtitle: 'Informações sobre o Mimo',

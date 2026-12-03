@@ -46,6 +46,7 @@ Toda pasta de funcionalidade **deve** conter um `CLAUDE.md` próprio descrevendo
 | `components/` | [components/CLAUDE.md](components/CLAUDE.md) | Componentes React Native com regras de theming via `themes/colors.ts` |
 | `components/bank/` | [components/bank/CLAUDE.md](components/bank/CLAUDE.md) | Lista de bancos (BrasilAPI), logos embutidas e seletor usado em contas e cartões |
 | `components/pluggy/` | [components/pluggy/CLAUDE.md](components/pluggy/CLAUDE.md) | Modais e componentes da integração Pluggy (BankMappingModal, ImportEditModal, InboxFilters, InboxItem) |
+| `components/calendar/` | [components/calendar/CLAUDE.md](components/calendar/CLAUDE.md) | Calendário mensal de transações (`MonthCalendar`) e lista de eventos do dia (`DayEvents`) |
 | `components/charts/` | [components/charts/CLAUDE.md](components/charts/CLAUDE.md) | Gráficos interativos via @wuba/react-native-echarts + react-native-svg (DonutChart) |
 | `components/reports/` | [components/reports/CLAUDE.md](components/reports/CLAUDE.md) | Cards compactos de relatório que agregam chart + seleção + listagem paginada |
 | `services/pluggy/` | [services/pluggy/CLAUDE.md](services/pluggy/CLAUDE.md) | Integração Open Finance com a Pluggy (auth, cursor sync `/v2/transactions`, staging inbox, matching, notificações) |

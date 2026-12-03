@@ -75,3 +75,9 @@ Metas com `status = cancelled` **não aparecem** em nenhuma das duas tabs.
 | Configurações Pluggy | `pluggySettings.tsx` | Credenciais (`CLIENT_ID`, `CLIENT_SECRET`, `Item IDs` no `SecureStore`), janela de importação (`30`/`60`/`90` dias), toggle de sync automático, mapeamento de contas/cartões locais, sincronização manual e desconexão preservando staging |
 | Caixa de entrada (Banco) | `pluggyInbox.tsx` | Controle e curadoria das transações em staging (`pluggy_transactions`): importar direto, editar antes de importar, vincular a transação manual existente, ignorar, desfazer e ações em lote |
 
+
+---
+
+## Calendário de Transações
+
+`transactionsCalendar.tsx` — calendário mensal com eventos por dia. Acesso via card "Calendário de Transações" em `settings.tsx`. Componentes em `components/calendar/`.

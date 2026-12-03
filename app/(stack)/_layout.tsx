@@ -32,6 +32,7 @@ export default function StackGroupLayout() {
       <Stack.Screen name="importData" />
       <Stack.Screen name="pluggySettings" />
       <Stack.Screen name="pluggyInbox" />
+      <Stack.Screen name="transactionsCalendar" />
     </Stack>
   );
 }
