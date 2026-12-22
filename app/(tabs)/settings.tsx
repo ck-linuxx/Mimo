@@ -24,6 +24,8 @@ import type { ThemeValue } from 'db/schema';
 import type { Account, Card } from 'types';
 import { SPRING_BOUNCE, SPRING_MODAL } from 'constants/animations';
 import { EntityIcon } from 'components/bank/BankLogo';
+import Constants from 'expo-constants';
+import { LATEST_CHANGELOG, formatChangelogDate } from 'constants/changelog';
 
 interface ConfigCardProps {
   icon: React.ComponentProps<typeof Feather>['name'];
@@ -614,7 +616,10 @@ export default function SettingsScreen() {
       subtitle: 'Informações sobre o Mimo',
       accentColor: colors.incomeColor,
       onPress: () =>
-        showInfo('Mimo', 'Versão 1.0.0\n\nSeu aplicativo de controle financeiro pessoal.'),
+        showInfo(
+          'Mimo',
+          `Versão ${Constants.expoConfig?.version ?? '-'}\n\nNovidades (${formatChangelogDate(LATEST_CHANGELOG.date)}):\n${LATEST_CHANGELOG.message}`
+        ),
     },
   ];
 
