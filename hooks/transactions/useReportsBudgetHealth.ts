@@ -8,16 +8,16 @@ import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
 
 export interface BudgetHealthData {
-  /** Valor total já gasto no mês (transações pagas) */
+  /** Total amount already spent in the month (paid transactions) */
   spent: number;
-  /** Receita total do mês (referência) */
+  /** Total income for the month (reference) */
   income: number;
-  /** Percentual de comprometimento (spent / income * 100, cap em 100) */
+  /** Commitment percentage (spent / income * 100, capped at 100) */
   percent: number;
 }
 
 /**
- * Calcula saúde do orçamento mensal com 1 query usando SUM(CASE WHEN type...).
+ * Computes monthly budget health in 1 query using SUM(CASE WHEN type...).
  */
 export function useReportsBudgetHealth(year: number, month: number) {
   const [data, setData] = useState<BudgetHealthData>({ spent: 0, income: 0, percent: 0 });

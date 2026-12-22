@@ -32,6 +32,11 @@ export default function StackGroupLayout() {
       <Stack.Screen name="importData" />
       <Stack.Screen name="pluggySettings" />
       <Stack.Screen name="pluggyInbox" />
+      <Stack.Screen name="integrations" />
+      <Stack.Screen name="brapiSettings" />
+      <Stack.Screen name="investments" />
+      <Stack.Screen name="investmentDetail" />
+      <Stack.Screen name="investmentsReport" />
       <Stack.Screen name="transactionsCalendar" />
     </Stack>
   );

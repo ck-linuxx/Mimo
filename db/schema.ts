@@ -1,8 +1,6 @@
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { generateId } from 'utils/generateId';
 
-// ─── Enums ────────────────────────────────────────────────────────────────────
-
 export const categoryTypes = ['income', 'expense', 'both'] as const;
 export type CategoryType = (typeof categoryTypes)[number];
 
@@ -38,8 +36,6 @@ export type PluggyBankAccountType = (typeof pluggyBankAccountTypes)[number];
 
 export const pluggyImportWindows = [30, 60, 90] as const;
 export type PluggyImportWindow = (typeof pluggyImportWindows)[number];
-
-// ─── Tables ───────────────────────────────────────────────────────────────────
 
 export const categories = sqliteTable('categories', {
   id: text('id').primaryKey().$defaultFn(generateId),
@@ -136,11 +132,8 @@ export const transactions = sqliteTable('transactions', {
   dateIdx: index('transactions_date_idx').on(table.date),
   categoryIdx: index('transactions_category_idx').on(table.categoryId),
   statusIdx: index('transactions_status_idx').on(table.status),
-  // SQLite trata NULLs como distintos: transações manuais (externalId nulo) não colidem.
   externalIdIdx: uniqueIndex('transactions_external_id_idx').on(table.externalId),
 }));
-
-// ─── Inferred Types ───────────────────────────────────────────────────────────
 
 export type Category = typeof categories.$inferSelect;
 export type NewCategory = typeof categories.$inferInsert;
@@ -189,8 +182,6 @@ export const settings = sqliteTable('settings', {
 export type Settings = typeof settings.$inferSelect;
 export type NewSettings = typeof settings.$inferInsert;
 
-// ─── Integração Pluggy (Open Finance) ─────────────────────────────────────────
-
 export const bankConnections = sqliteTable('bank_connections', {
   id: text('id').primaryKey().$defaultFn(generateId),
   itemId: text('item_id').notNull().unique(),
@@ -218,7 +209,6 @@ export const bankAccounts = sqliteTable('bank_accounts', {
   creditLimit: real('credit_limit'),
   closingDay: integer('closing_day'),
   dueDay: integer('due_day'),
-  // Destino no mimo, definido pelo usuário. Nulo = transações ficam "sem conta" na caixa de entrada.
   localAccountId: text('local_account_id').references(() => accounts.id, { onDelete: 'set null' }),
   localCardId: text('local_card_id').references(() => cards.id, { onDelete: 'set null' }),
   lastTxSyncAt: integer('last_tx_sync_at'),
@@ -227,8 +217,8 @@ export const bankAccounts = sqliteTable('bank_accounts', {
 });
 
 /**
- * Staging: transações vindas do banco, aguardando revisão do usuário.
- * Nada daqui entra em `transactions` sem aprovação (importar/vincular).
+ * Staging: transactions fetched from the bank, awaiting user review.
+ * Nothing here enters `transactions` without approval (import/link).
  */
 export const pluggyTransactions = sqliteTable('pluggy_transactions', {
   id: text('id').primaryKey().$defaultFn(generateId),

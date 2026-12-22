@@ -9,17 +9,13 @@ import { Feather } from '@expo/vector-icons';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface ActionButtonProps {
   icon: React.ComponentProps<typeof Feather>['name'];
   onPress: () => void;
   disabled?: boolean;
-  /** Tamanho do ícone interno. Default: 22 */
+  /** Inner icon size. Default: 22 */
   iconSize?: number;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function ActionButton({
   icon,

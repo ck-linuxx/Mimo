@@ -10,11 +10,11 @@ import { formatCurrency } from 'utils/formatCurrency';
 echarts.use([SVGRenderer, EGaugeChart]);
 
 export interface BudgetGaugeChartProps {
-  /** Valor já gasto no mês */
+  /** Amount already spent in the month */
   spent: number;
-  /** Receita total do mês (usado como 100%) */
+  /** Total monthly income (used as 100%) */
   income: number;
-  /** Percentual calculado externamente (0–100) */
+  /** Externally calculated percentage (0–100) */
   percent: number;
   height?: number;
 }
@@ -130,7 +130,6 @@ export function BudgetGaugeChart({
       className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-4"
       style={{ borderWidth: 1, borderColor: colors.borderColor, paddingBottom: 20 }}
     >
-      {/* SvgChart sempre montado — evita dispose/reinit ao trocar loading/mês */}
       <View
         style={{ height }}
         onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}

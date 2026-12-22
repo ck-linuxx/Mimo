@@ -73,7 +73,6 @@ export function BankMappingModal({
     const initialLocalId = isCredit ? bankAccount.localCardId : bankAccount.localAccountId;
     setSelectedLocalId(initialLocalId ?? null);
 
-    // Se já estiver mapeado, abre na aba 'link', senão sugere 'create' com os dados já preenchidos
     setActiveTab(hasExistingMapping ? 'link' : 'create');
   }, [visible, bankAccount, connectorName, isCredit, hasExistingMapping]);
 
@@ -83,7 +82,6 @@ export function BankMappingModal({
       const prevBank = BANKS.find((b) => b.code === prevCode);
       setSelectedIcon(toBankIcon(bank.code));
 
-      // Se o usuário ainda não alterou o nome ou o nome é idêntico ao do banco anterior
       if (!name.trim() || (prevBank && name.trim().toLowerCase().includes(prevBank.name.toLowerCase()))) {
         const cleanName = bank.name
           .replace(/^(BANCO|BCO)\s+/i, '')
@@ -132,7 +130,6 @@ export function BankMappingModal({
             borderWidth: 1,
             borderColor: colors.borderColor,
           }}>
-          {/* Header */}
           <View className="mb-3 flex-row items-center justify-between">
             <View className="flex-1 pr-3">
               <Text
@@ -150,7 +147,6 @@ export function BankMappingModal({
             <ActionButton icon="x" onPress={onClose} iconSize={18} />
           </View>
 
-          {/* Abas de Modo: Criar Novo ou Vincular Existente */}
           <View
             className="mb-4 flex-row rounded-2xl p-1"
             style={{ backgroundColor: colors.iconBackground }}>
@@ -201,7 +197,6 @@ export function BankMappingModal({
             {activeTab === 'create' ? (
               <View>
                 <View className={isNotebookMode ? 'mb-4 flex-row items-stretch gap-4' : ''}>
-                  {/* Preview */}
                   <View
                     className={
                       isNotebookMode
@@ -233,7 +228,6 @@ export function BankMappingModal({
                   </View>
 
                   <View className={isNotebookMode ? 'flex-1 justify-center' : ''}>
-                    {/* Campo Nome */}
                     <Text className="mb-1 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
                       Nome {isCredit ? 'do Cartão' : 'do Banco'}
                     </Text>
@@ -258,7 +252,6 @@ export function BankMappingModal({
                       />
                     </View>
 
-                    {/* Cor do Banco */}
                     <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
                       Cor do Banco
                     </Text>
@@ -272,7 +265,6 @@ export function BankMappingModal({
                   </View>
                 </View>
 
-                {/* Seletor de Banco / Ícone */}
                 <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
                   Banco / Ícone
                 </Text>

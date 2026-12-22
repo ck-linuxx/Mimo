@@ -118,7 +118,7 @@ export default function AccountCreateScreen() {
 
   const [name, setName] = useState('');
   const [selectedType, setSelectedType] = useState<AccountTypeEnum>(AccountTypeEnum.Checking);
-  const [selectedColor, setSelectedColor] = useState<string>(PRESET_COLORS[9]); // azul
+  const [selectedColor, setSelectedColor] = useState<string>(PRESET_COLORS[9]);
   const [selectedIcon, setSelectedIcon] = useState<string>('briefcase');
   const [balanceDisplay, setBalanceDisplay] = useState('');
   const [initialBalance, setInitialBalance] = useState(0);
@@ -147,7 +147,6 @@ export default function AccountCreateScreen() {
     (bank: Bank) => {
       const previous = BANKS.find((b) => b.code === parseBankIcon(selectedIcon));
       setSelectedIcon(toBankIcon(bank.code));
-      // Pré-preenche o nome se estiver vazio ou ainda for o do banco anterior
       if (!name.trim() || name.trim() === previous?.name) setName(bank.name.slice(0, 40));
     },
     [name, selectedIcon],
@@ -254,7 +253,6 @@ export default function AccountCreateScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -268,7 +266,6 @@ export default function AccountCreateScreen() {
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
 
-        {/* Preview */}
         <View className="mb-8 items-center">
           <View
             className="mb-3 h-24 w-24 items-center justify-center rounded-3xl"
@@ -285,7 +282,6 @@ export default function AccountCreateScreen() {
           </Text>
         </View>
 
-        {/* Nome */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Nome
@@ -312,7 +308,6 @@ export default function AccountCreateScreen() {
           </View>
         </View>
 
-        {/* Tipo */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Tipo
@@ -330,7 +325,6 @@ export default function AccountCreateScreen() {
           </View>
         </View>
 
-        {/* Saldo Inicial */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Saldo Inicial
@@ -359,7 +353,6 @@ export default function AccountCreateScreen() {
           </View>
         </View>
 
-        {/* Cor */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Cor
@@ -371,7 +364,6 @@ export default function AccountCreateScreen() {
           />
         </View>
 
-        {/* Banco */}
         <View className="mb-8">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Banco

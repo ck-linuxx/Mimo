@@ -20,11 +20,11 @@ import { useTheme } from 'themes';
 const SPRING_BOUNCE = { damping: 5, stiffness: 550, mass: 0.35 } as const;
 
 export interface TextInputProps extends RNTextInputProps {
-  /** Estilo aplicado ao container externo quando há ícone ou toggle de senha */
+  /** Style applied to the outer container when there is an icon or password toggle */
   containerStyle?: StyleProp<ViewStyle>;
-  /** Ícone Feather opcional exibido à direita dentro do input (ignorado quando secureTextEntry=true) */
+  /** Optional Feather icon displayed on the right inside the input (ignored when secureTextEntry=true) */
   rightIcon?: React.ComponentProps<typeof Feather>['name'];
-  /** Callback ao pressionar o ícone da direita */
+  /** Callback when pressing the right icon */
   onRightIconPress?: () => void;
 }
 

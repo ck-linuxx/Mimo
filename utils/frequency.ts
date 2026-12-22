@@ -1,8 +1,8 @@
 import { FrequencyEnum } from 'types';
 
 /**
- * Avança uma data pelo número de períodos definido pela frequência.
- * Não muta a data original — retorna sempre uma nova instância.
+ * Advances a date by the number of periods defined by the frequency.
+ * Does not mutate the original date — always returns a new instance.
  */
 export function addByFrequency(date: Date, frequency: FrequencyEnum, count: number): Date {
   const d = new Date(date);

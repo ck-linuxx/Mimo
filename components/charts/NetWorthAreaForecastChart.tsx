@@ -39,7 +39,6 @@ export function NetWorthAreaForecastChart({
 
   const buildOption = useCallback(() => {
     const histLabels = history.map((h) => h.label);
-    // Projeção: adiciona ponto com valor null para conectar na linha pontilhada
     const forecastLabels = forecast.map((f) => f.label);
     const allLabels = [...histLabels, ...forecastLabels.filter((l) => !histLabels.includes(l))];
 

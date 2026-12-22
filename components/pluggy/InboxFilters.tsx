@@ -107,7 +107,6 @@ export function InboxFilters({ filters, counts, bankAccounts, onChange }: InboxF
         renderStatusTabs()
       )}
 
-      {/* Subfiltro de Conflitos (somente na aba Pendentes quando houver itens) */}
       {filters.status === 'pending' && counts.pending > 0 && (
         <ScrollView
           horizontal
@@ -216,7 +215,6 @@ export function InboxFilters({ filters, counts, bankAccounts, onChange }: InboxF
         </ScrollView>
       )}
 
-      {/* Filtro por conta bancária (se houver mais de 1) */}
       {bankAccounts.length > 1 && (
         <ScrollView
           horizontal
@@ -265,7 +263,6 @@ export function InboxFilters({ filters, counts, bankAccounts, onChange }: InboxF
         </ScrollView>
       )}
 
-      {/* Busca (em modo retrato/celular) */}
       {!isNotebookMode && renderSearchBar()}
     </View>
   );

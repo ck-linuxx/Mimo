@@ -39,7 +39,6 @@ export function useBreakpoint(): BreakpointInfo {
 
   const isLandscape = width > height;
   const isPortrait = !isLandscape;
-  // A tablet is defined either by the standard smallest-width (sw >= 600dp) or current width >= 600dp
   const smallestDimension = Math.min(width, height);
   const isTablet = smallestDimension >= BREAKPOINTS.TABLET_MIN || width >= BREAKPOINTS.TABLET_MIN;
   const isLargeTablet = smallestDimension >= 768 || width >= BREAKPOINTS.LARGE_TABLET_MIN;

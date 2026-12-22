@@ -25,6 +25,8 @@
 
 > **Confirmação obrigatória em botões de ação:** Cada botão de ação sobre transações (ex.: Importar, Ocultar/Ignorar, Desfazer, Vincular, Aplicar atualização do banco e Ações em lote) **deve** possuir um modal de confirmação explícito usando `useCustomAlert.showConfirm()`, descrevendo a ação e apresentando os dados chave da transação (descrição, conta/cartão, data e valor) antes de persistir qualquer alteração.
 
+> **Comentários apenas de documentação:** Adicione **somente** comentários de documentação JSDoc (`/** ... */`) em **inglês**. Qualquer outro tipo de comentário (`// ...`, `/* ... */` não-doc, `{/* ... */}` em JSX) **não deve** ser adicionado ao código, exceto diretivas estritamente necessárias de compilador/linter (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`). Ver [.agents/rules/comments.md](.agents/rules/comments.md).
+
 ## Convenção
 
 Toda pasta de funcionalidade **deve** conter um `CLAUDE.md` próprio descrevendo:
@@ -42,13 +44,16 @@ Toda pasta de funcionalidade **deve** conter um `CLAUDE.md` próprio descrevendo
 | `themes/` | [themes/CLAUDE.md](themes/CLAUDE.md) | Paleta de cores dark/light + hook `useTheme` com persistência via SQLite (tabela `settings`) |
 | `types/` | [types/index.ts](types/index.ts) | Enums TypeScript e re-exportação dos tipos inferidos do Drizzle — um arquivo por tabela |
 | `utils/` | [utils/CLAUDE.md](utils/CLAUDE.md) | Funções utilitárias puras (`formatCurrency`, `useCurrencyInput`, labels, frequências) |
-| `hooks/` | [hooks/CLAUDE.md](hooks/CLAUDE.md) | Hooks de query SQLite dedicados por entidade + `useCustomAlert` |
+| `utils/investments/` | [utils/investments/CLAUDE.md](utils/investments/CLAUDE.md) | Funções puras de classificação, normalização, resumo, proventos e evolução de investimentos |
+| `hooks/` | [hooks/CLAUDE.md](hooks/CLAUDE.md) | Hooks de query SQLite dedicados por entidade + `useCustomAlert` + hooks Pluggy/brapi e `usePrivacyMode` |
 | `components/` | [components/CLAUDE.md](components/CLAUDE.md) | Componentes React Native com regras de theming via `themes/colors.ts` |
+| `components/investments/` | [components/investments/CLAUDE.md](components/investments/CLAUDE.md) | Cards, header, filtros e gráficos ECharts da carteira de investimentos e atalho na Home |
 | `components/bank/` | [components/bank/CLAUDE.md](components/bank/CLAUDE.md) | Lista de bancos (BrasilAPI), logos embutidas e seletor usado em contas e cartões |
 | `components/pluggy/` | [components/pluggy/CLAUDE.md](components/pluggy/CLAUDE.md) | Modais e componentes da integração Pluggy (BankMappingModal, ImportEditModal, InboxFilters, InboxItem) |
 | `components/calendar/` | [components/calendar/CLAUDE.md](components/calendar/CLAUDE.md) | Calendário mensal de transações (`MonthCalendar`) e lista de eventos do dia (`DayEvents`) |
 | `components/charts/` | [components/charts/CLAUDE.md](components/charts/CLAUDE.md) | Gráficos interativos via @wuba/react-native-echarts + react-native-svg (DonutChart) |
 | `components/reports/` | [components/reports/CLAUDE.md](components/reports/CLAUDE.md) | Cards compactos de relatório que agregam chart + seleção + listagem paginada |
 | `services/pluggy/` | [services/pluggy/CLAUDE.md](services/pluggy/CLAUDE.md) | Integração Open Finance com a Pluggy (auth, cursor sync `/v2/transactions`, staging inbox, matching, notificações) |
+| `services/brapi/` | [services/brapi/CLAUDE.md](services/brapi/CLAUDE.md) | Cotações da brapi.dev (`/api/v2/stocks/quote`), token no SecureStore, tratamento 401/403/404/429 |
 | `app/(stack)/` | [app/(stack)/CLAUDE.md](app/(stack)/CLAUDE.md) | Telas em stack — fluxo dedicado de metas (`goalsManage`/`goalDetail`/`goalEdit`) e integração Pluggy (`pluggySettings`/`pluggyInbox`) |
 

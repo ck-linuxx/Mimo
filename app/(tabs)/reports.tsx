@@ -38,8 +38,6 @@ import { useReportsSubscriptionCategoryTotals } from 'hooks/transactions/useRepo
 import { useReportsSubscriptionTransactionsPaginated } from 'hooks/transactions/useReportsSubscriptionTransactionsPaginated';
 import { formatCurrency } from 'utils/formatCurrency';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 const MONTHS_PT = [
   'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
   'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
@@ -47,14 +45,13 @@ const MONTHS_PT = [
 
 const UNCATEGORIZED_ID = '__uncategorized__';
 
-// ─── Constantes de animação ───────────────────────────────────────────────────
 const SPRING_MODAL = { damping: 55, stiffness: 700 } as const;
 
 /**
- * Retorna `true` somente enquanto `loading` é true E ainda não houve nenhuma
- * carga concluída. Nas trocas de mês subsequentes (`loading` volta a true mas
- * `hasLoaded` já é true), retorna `false` para manter o chart visível com os
- * dados do mês anterior (stale-while-revalidate).
+ * Returns `true` only while `loading` is true AND no load has completed yet.
+ * On subsequent month switches (`loading` becomes true again but `hasLoaded` is
+ * already true), returns `false` to keep the chart visible with the previous
+ * month's data (stale-while-revalidate).
  */
 function useIsFirstLoad(loading: boolean): boolean {
   const hasLoaded = useRef(false);
@@ -63,8 +60,6 @@ function useIsFirstLoad(loading: boolean): boolean {
   }, [loading]);
   return loading && !hasLoaded.current;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export default function ReportsScreen() {
   const { theme } = useTheme();
@@ -84,7 +79,6 @@ export default function ReportsScreen() {
   const { data: expenseByAccount, loading: loadingExpenseByAccount, refetch: refetchExpenseByAccount } = useReportsExpenseByAccount(selectedYear, selectedMonth);
   const { data: expenseByCard, loading: loadingExpenseByCard, refetch: refetchExpenseByCard } = useReportsExpenseByCard(selectedYear, selectedMonth);
 
-  // Skeleton só no primeiro carregamento — trocas de mês mantêm o chart visível
   const isLast3FirstLoad = useIsFirstLoad(loadingLast3);
   const isProvisionFirstLoad = useIsFirstLoad(loadingProvision);
   const isCategoryFirstLoad = useIsFirstLoad(loadingExpenseByCategory);
@@ -556,7 +550,6 @@ export default function ReportsScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={contentMaxWidth}>
-      {/* ── Header ────────────────────────────────────────────────────────────── */}
       <View
         style={{
           flexDirection: 'row',
@@ -589,10 +582,8 @@ export default function ReportsScreen() {
       >
         <ResponsiveContainer type="content">
           <View style={{ gap: 20 }}>
-            {/* ── KPI Cards ─────────────────────────────────────────────────────── */}
             {renderKpiCards()}
 
-            {/* ── Seções dos Gráficos: 2 Colunas em Tablet, 1 Coluna em Celular ─── */}
             {isTablet ? (
               <View className="flex-row gap-4 items-start">
                 <View className="flex-1" style={{ gap: 20 }}>
@@ -622,8 +613,6 @@ export default function ReportsScreen() {
     </ScreenWrapper>
   );
 }
-
-// ─── Sub-componentes ──────────────────────────────────────────────────────────
 
 function SectionHeader({
   title,

@@ -5,8 +5,6 @@ import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
-
-
 export interface ProvisionPoint {
   label: string;
   income: number;
@@ -14,8 +12,8 @@ export interface ProvisionPoint {
 }
 
 /**
- * Retorna receitas e despesas previstas (status=pending) dos próximos 2 meses
- * a partir do mês de referência (mês+1 e mês+2). Usa 1 query com GROUP BY.
+ * Returns projected income and expenses (status=pending) for the next 2 months
+ * from the reference month (month+1 and month+2). Uses 1 query with GROUP BY.
  */
 export function useReportsProvision(year: number, month: number) {
   const [data, setData] = useState<ProvisionPoint[]>([]);
@@ -30,7 +28,6 @@ export function useReportsProvision(year: number, month: number) {
 
     taskRef.current = InteractionManager.runAfterInteractions(() => {
       try {
-        // Calcular range dos 2 meses seguintes
         const m1 = month + 1;
         const y1 = year + Math.floor(m1 / 12);
         const m1n = m1 % 12;
@@ -41,7 +38,6 @@ export function useReportsProvision(year: number, month: number) {
         const rangeStart = new Date(y1, m1n, 1, 0, 0, 0, 0).getTime();
         const rangeEnd = new Date(y2, m2n + 1, 0, 23, 59, 59, 999).getTime();
 
-        // 1 query: ambos os meses agrupados por mês+tipo
         const rows = db
           .select({
             monthKey: sql<string>`strftime('%Y-%m', ${transactions.date} / 1000, 'unixepoch', 'localtime')`,

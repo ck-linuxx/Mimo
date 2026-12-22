@@ -40,8 +40,6 @@ import {
 import { computeCardDueDate } from 'utils/cardDueDate';
 import { EntityIcon } from 'components/bank/BankLogo';
 
-// ─── Schema ────────────────────────────────────────────────────────────────────
-
 interface FormValues {
   type: TransactionTypeEnum;
   amount: number;
@@ -113,12 +111,6 @@ const defaultValues: FormValues = {
   isSubscription: false,
 };
 
-// ─── Modais ────────────────────────────────────────────────────────────────────
-
-// CategoryModal e AccountCardModal substituídos por navegação (via router.push + selectionStore)
-
-// ─── Tela Principal ────────────────────────────────────────────────────────────
-
 export default function AddTransaction() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -127,14 +119,12 @@ export default function AddTransaction() {
   const { formMaxWidth, isNotebookMode } = useBreakpoint();
   const tabBarPadding = useTabBarPadding();
 
-  // Seleções por objeto para exibição
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<FinancialGoal | null>(null);
   const [showWithdrawTip, setShowWithdrawTip] = useState(false);
 
-  // Display do campo valor (formatação BRL)
   const [amountDisplay, setAmountDisplay] = useState('');
   const [installmentsDisplay, setInstallmentsDisplay] = useState('2');
 
@@ -382,7 +372,6 @@ export default function AddTransaction() {
           gap: 24,
         }}
       >
-        {/* Tipo de Transação */}
         <form.Field name="type">
           {(field) => (
             <View
@@ -451,10 +440,8 @@ export default function AddTransaction() {
           )}
         </form.Field>
 
-        {/* Linha 1 de campos: Valor e Nome (2 por linha em tablet landscape) */}
         {isNotebookMode ? (
           <View className="flex-row gap-4 items-start">
-            {/* Valor */}
             <View className="flex-1">
               <form.Field name="amount">
                 {(field) => (
@@ -498,7 +485,6 @@ export default function AddTransaction() {
               </form.Field>
             </View>
 
-            {/* Nome / Descrição */}
             <View className="flex-1">
               <form.Field name="description">
                 {(field) => (
@@ -540,7 +526,6 @@ export default function AddTransaction() {
           </View>
         ) : (
           <>
-            {/* Valor */}
             <form.Field name="amount">
               {(field) => (
                 <View>
@@ -582,7 +567,6 @@ export default function AddTransaction() {
               )}
             </form.Field>
 
-            {/* Nome / Descrição */}
             <form.Field name="description">
               {(field) => (
                 <View>
@@ -622,10 +606,8 @@ export default function AddTransaction() {
           </>
         )}
 
-        {/* Linha 2 de campos: Categoria e Data (2 por linha em tablet landscape) */}
         {isNotebookMode ? (
           <View className="flex-row gap-4 items-start">
-            {/* Categoria */}
             <View className="flex-1">
               <form.Field name="categoryId">
                 {(field) => (
@@ -710,7 +692,6 @@ export default function AddTransaction() {
               </form.Field>
             </View>
 
-            {/* Data */}
             <View className="flex-1">
               <form.Field name="date">
                 {(field) => (
@@ -725,7 +706,6 @@ export default function AddTransaction() {
           </View>
         ) : (
           <>
-            {/* Categoria */}
             <form.Field name="categoryId">
               {(field) => (
                 <form.Subscribe selector={(s) => s.values.type}>
@@ -808,7 +788,6 @@ export default function AddTransaction() {
               )}
             </form.Field>
 
-            {/* Data */}
             <form.Field name="date">
               {(field) => (
                 <DatePicker
@@ -821,8 +800,6 @@ export default function AddTransaction() {
           </>
         )}
 
-
-        {/* Conta / Cartão */}
         <form.Field name="accountId">
           {(accountField) => (
             <form.Field name="cardId">
@@ -1006,7 +983,6 @@ export default function AddTransaction() {
           )}
         </form.Field>
 
-        {/* Campos condicionais: Parcelada */}
         <form.Subscribe selector={(s) => s.values.paymentType}>
           {(paymentType) =>
             paymentType === GroupTypeEnum.Installment ? (
@@ -1114,7 +1090,6 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
-        {/* Campos condicionais: Recorrente */}
         <form.Subscribe selector={(s) => s.values.paymentType}>
           {(paymentType) =>
             paymentType === GroupTypeEnum.Recurring ? (
@@ -1164,7 +1139,6 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
-        {/* Meta Financeira */}
         <form.Field name="goalId">
           {(field) => (
             <View>
@@ -1230,7 +1204,6 @@ export default function AddTransaction() {
                 <Feather name="chevron-right" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
 
-              {/* Botão para limpar meta selecionada */}
               {field.state.value && (
                 <TouchableOpacity
                   className="flex-row items-center gap-2 mt-2 px-1"
@@ -1251,7 +1224,6 @@ export default function AddTransaction() {
           )}
         </form.Field>
 
-        {/* Retirar da meta (somente despesa com meta selecionada) */}
         <form.Subscribe selector={(s) => [s.values.type, s.values.goalId] as const}>
           {([type, goalId]) =>
             type === TransactionTypeEnum.Expense && goalId ? (
@@ -1321,7 +1293,6 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
-        {/* Status de Pagamento */}
         <form.Field name="status">
           {(field) => (
             <View>
@@ -1401,7 +1372,6 @@ export default function AddTransaction() {
           )}
         </form.Field>
 
-        {/* Assinatura */}
         <form.Subscribe selector={(s) => s.values.paymentType}>
           {(paymentType) =>
             paymentType === GroupTypeEnum.Recurring ? (
@@ -1448,7 +1418,6 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
-        {/* Botão Criar */}
         <form.Subscribe selector={(s) => s.isSubmitting}>
           {(isSubmitting) => (
             <TouchableOpacity

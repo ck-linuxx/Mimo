@@ -8,12 +8,12 @@ import { registerPluggyBackgroundSync } from 'services/pluggy/backgroundTask';
 import { configurePluggyNotifications } from 'services/pluggy/notifications';
 
 /**
- * Sincroniza automaticamente quando o dispositivo está conectado à internet:
- * - Na inicialização do app (se houver rede)
- * - Quando a conexão passa de offline -> online
- * - Quando o app volta ao foreground (active) e há rede
- * Respeita o throttle mínimo de 15 minutos em `syncAllPluggyData({ force: false })`.
- * Também redireciona para `/pluggyInbox` ao tocar na notificação local.
+ * Automatically syncs when the device is connected to the internet:
+ * - On app startup (if network is available)
+ * - When connection transitions from offline -> online
+ * - When the app returns to the foreground (active) and network is available
+ * Respects the 15-minute minimum throttle in `syncAllPluggyData({ force: false })`.
+ * Also redirects to `/pluggyInbox` when tapping the local notification.
  */
 export function useOnlineSync(enabled = true): { isOnline: boolean } {
   const router = useRouter();
@@ -29,7 +29,6 @@ export function useOnlineSync(enabled = true): { isOnline: boolean } {
 
     const triggerSafeSync = () => {
       syncAllPluggyData({ force: false }).catch(() => {
-        // Falhas de rede/autenticação em background são silenciosas
       });
     };
 
@@ -68,4 +67,3 @@ export function useOnlineSync(enabled = true): { isOnline: boolean } {
 
   return { isOnline };
 }
-

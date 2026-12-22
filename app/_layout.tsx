@@ -14,6 +14,7 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold,
 } from '@expo-google-fonts/inter';
+import { MaterialSymbolsOutlined_400Regular } from '@expo-google-fonts/material-symbols-outlined';
 
 import migrations from 'drizzle/migrations';
 import { db, expo } from 'db/client';
@@ -27,7 +28,6 @@ import { queryClient } from 'services/queryClient';
 import { useSettings } from 'hooks/useSettings';
 import { useOnlineSync } from 'hooks/pluggy/useOnlineSync';
 import '../global.css';
-
 
 function AppNavigator() {
   const { theme } = useTheme();
@@ -74,7 +74,6 @@ function BiometricGate({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Autenticação inicial quando as configurações carregam
   useEffect(() => {
     if (settingsLoading) return;
     if (hasInitialized.current) return;
@@ -87,7 +86,6 @@ function BiometricGate({ children }: { children: React.ReactNode }) {
     authenticate();
   }, [settingsLoading, biometricsEnabled, isBiometricsAvailable, authenticate]);
 
-  // Bloqueia quando o app volta do background por mais de 2 minutos
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       const prev = appState.current;
@@ -151,6 +149,8 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
+    MaterialSymbolsOutlined: MaterialSymbolsOutlined_400Regular,
+    MaterialSymbolsOutlined_400Regular,
   });
 
   const [migrationState, setMigrationState] = useState<{ success: boolean; error?: Error }>({
@@ -158,9 +158,6 @@ export default function RootLayout() {
   });
   const [dbReady, setDbReady] = useState(false);
 
-  // Roda migrations ao montar usando expo.execSync em vez do session.run() do Drizzle.
-  // O session.run() do Drizzle não finaliza os statements, causando SIGSEGV quando
-  // expo-sqlite recebe SQL vazio/comentário (sqlite3_prepare_v2 retorna NULL stmt).
   useEffect(() => {
     try {
       runMigrationsSync(expo, migrations);
@@ -175,9 +172,6 @@ export default function RootLayout() {
   useEffect(() => {
     if (!success) return;
 
-    // Pre-migration fix: garante que `start_at` e `finish_at` existam em financial_goals
-    // e preenche metas sem datas com Jan/Dez 2026 como valor padrão.
-    // Cobre usuários que vieram de versões antigas com schema inconsistente.
     try {
       const goalCols = expo.getAllSync<{ name: string }>(`PRAGMA table_info(financial_goals)`);
       const hasGoal = (n: string) => goalCols.some((c) => c.name === n);
@@ -195,7 +189,6 @@ export default function RootLayout() {
       }
       expo.execSync(`UPDATE financial_goals SET finish_at = ${END_2026} WHERE finish_at IS NULL`);
     } catch (_) {
-      // tabela ainda não existe (instalação nova) — sem ação necessária
     }
 
     seedDefaultCategories(db).then(() => setDbReady(true));

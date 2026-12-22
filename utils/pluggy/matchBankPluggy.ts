@@ -52,7 +52,7 @@ const STOP_WORDS = new Set([
 ]);
 
 /**
- * Mapeamento direto de aliases de bancos populares para seus códigos oficiais.
+ * Direct mapping of popular bank aliases to their official codes.
  */
 const POPULAR_ALIASES: Record<string, { code: number; defaultColor?: string; cleanName: string }> = {
   nubank: { code: 260, defaultColor: '#8B5CF6', cleanName: 'Nubank' },
@@ -100,8 +100,8 @@ const NORMALIZED_BANKS = BANKS.map((bank) => ({
 }));
 
 /**
- * Realiza correspondência inteligente entre o conector/conta da Pluggy e os bancos do sistema.
- * Prioriza regex pelo banco onde ocorrer maior match, sugerindo ícone, nome limpo e cor.
+ * Performs smart matching between a Pluggy connector/account and system banks.
+ * Prioritizes regex by the bank with the strongest match, suggesting icon, clean name, and color.
  */
 export function matchBankPluggy(params: {
   connectorName?: string | null;
@@ -116,10 +116,9 @@ export function matchBankPluggy(params: {
   const normConnector = normalize(rawConnector);
   const normAccount = normalize(rawAccount);
 
-  const fallbackColor = PRESET_COLORS[9]; // azul
+  const fallbackColor = PRESET_COLORS[9];
   const fallbackIcon = isCredit ? 'credit-card' : 'briefcase';
 
-  // 1. Verificação por aliases populares
   const combinedTokens = `${normConnector} ${normAccount}`.split(' ').filter(Boolean);
   for (const token of combinedTokens) {
     if (POPULAR_ALIASES[token]) {
@@ -141,7 +140,6 @@ export function matchBankPluggy(params: {
     }
   }
 
-  // 2. Extração de tokens significativos para regex matching (pré-compilados fora do loop)
   const searchTokens = normConnector
     .split(' ')
     .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
@@ -178,12 +176,10 @@ export function matchBankPluggy(params: {
       }
     }
 
-    // Se o conector normalizado coincidir quase integralmente com o banco
     if (normConnector && (bankNameNorm.includes(normConnector) || normConnector.includes(bankNameNorm))) {
       currentScore += 40;
     }
 
-    // Bônus se tem logo SVG implementada
     if (hasLogo) {
       currentScore += 15;
     }
@@ -219,7 +215,6 @@ export function matchBankPluggy(params: {
     };
   }
 
-  // Fallback se não encontrar match suficiente
   const defaultName = rawConnector
     ? isCredit
       ? `${rawConnector} Cartão`

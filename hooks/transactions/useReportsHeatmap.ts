@@ -5,18 +5,16 @@ import { and, gte, lte, ne, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 
-
-
 export interface HeatmapEntry {
-  /** Timestamp do dia (YYYY-MM-DD como string ISO) */
+  /** Day timestamp (YYYY-MM-DD as ISO string) */
   date: string;
-  /** Valor total de transações no dia */
+  /** Total transaction amount for the day */
   value: number;
 }
 
 /**
- * Retorna frequência de gastos por dia do mês para o Calendar Heatmap.
- * Agrupa por dia todas as transações não canceladas no período.
+ * Returns daily spending totals for the month for the Calendar Heatmap.
+ * Groups all non-cancelled transactions in the period by day.
  */
 export function useReportsHeatmap(year: number, month: number) {
   const [data, setData] = useState<HeatmapEntry[]>([]);
@@ -36,7 +34,6 @@ export function useReportsHeatmap(year: number, month: number) {
 
       const rows = db
         .select({
-          // dia no formato YYYY-MM-DD via strftime
           day: sql<string>`strftime('%Y-%m-%d', ${transactions.date} / 1000, 'unixepoch', 'localtime')`,
           total: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`,
         })

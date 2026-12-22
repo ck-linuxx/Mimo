@@ -143,7 +143,6 @@ export function MatchCandidatesModal({
             transação principal.
           </Text>
 
-          {/* Busca manual */}
           <View
             className="mb-3 flex-row items-center rounded-xl px-3 py-2"
             style={{

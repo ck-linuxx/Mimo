@@ -4,7 +4,7 @@ import { BANK_LOGO_LOADERS } from './logoLoaders';
 
 export const BANK_ICON_PREFIX = 'bank:';
 
-/** Converte o valor armazenado em `icon` (`bank:<code>`) para o código do banco. */
+/** Converts the value stored in `icon` (`bank:<code>`) to the bank code. */
 export function parseBankIcon(icon?: string | null): number | null {
   if (!icon || !icon.startsWith(BANK_ICON_PREFIX)) return null;
   const code = Number(icon.slice(BANK_ICON_PREFIX.length));
@@ -18,11 +18,11 @@ export function toBankIcon(code: number): string {
 type BankLogoProps = {
   code: number;
   size?: number;
-  /** Cor do ícone genérico usado quando o banco não possui logo. */
+  /** Color of the fallback icon used when the bank has no logo. */
   fallbackColor?: string;
 };
 
-/** Renderiza o componente React da logo do banco (carregado sob demanda). */
+/** Renders the bank logo React component (lazy-loaded). */
 export const BankLogo = React.memo(function BankLogo({
   code,
   size = 24,
@@ -45,7 +45,7 @@ type EntityIconProps = {
   fallback?: React.ComponentProps<typeof Feather>['name'];
 };
 
-/** Renderiza o logo do banco quando `icon` é `bank:<code>`; senão um ícone Feather. */
+/** Renders the bank logo when `icon` is `bank:<code>`; otherwise a Feather icon. */
 export function EntityIcon({ icon, color, size = 20, fallback = 'briefcase' }: EntityIconProps) {
   const code = parseBankIcon(icon);
   if (code != null) return <BankLogo code={code} size={size} fallbackColor={color} />;

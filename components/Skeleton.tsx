@@ -10,33 +10,29 @@ import Animated, {
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface SkeletonRowConfig {
-  /** Largura da linha. @default '100%' */
+  /** Row width. @default '100%' */
   width?: DimensionValue;
-  /** Altura da linha. @default 16 */
+  /** Row height. @default 16 */
   height?: DimensionValue;
   /** Border radius. @default 8 */
   borderRadius?: number;
 }
 
 interface SkeletonProps {
-  /** Largura quando renderizando uma única linha. @default '100%' */
+  /** Width when rendering a single row. @default '100%' */
   width?: DimensionValue;
-  /** Altura quando renderizando uma única linha. @default 16 */
+  /** Height when rendering a single row. @default 16 */
   height?: DimensionValue;
-  /** Border radius quando renderizando uma única linha. @default 8 */
+  /** Border radius when rendering a single row. @default 8 */
   borderRadius?: number;
-  /** Quando fornecido, renderiza múltiplas linhas ignorando width/height/borderRadius. */
+  /** When provided, renders multiple rows, ignoring width/height/borderRadius. */
   rows?: SkeletonRowConfig[];
-  /** Espaçamento entre linhas no modo multi-row. @default 8 */
+  /** Spacing between rows in multi-row mode. @default 8 */
   gap?: number;
-  /** Estilo adicional para o container. */
+  /** Additional style for the container. */
   style?: ViewStyle;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function Skeleton({
   width = '100%',

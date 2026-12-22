@@ -99,7 +99,6 @@ export function ReceiptModal({
             padding: 24,
           }}
         >
-          {/* Header */}
           <View
             style={{
               flexDirection: 'row',
@@ -136,7 +135,6 @@ export function ReceiptModal({
             </Text>
           )}
 
-          {/* Botões */}
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
             <TouchableOpacity
               onPress={handleSkip}

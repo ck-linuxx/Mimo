@@ -30,8 +30,6 @@ import { ACCOUNT_TYPE_LABELS } from 'utils/transactionLabels';
 import { AccountTypeEnum } from 'types';
 import type { Card, Account } from 'types';
 
-
-
 export default function CardCreateScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -47,7 +45,7 @@ export default function CardCreateScreen() {
   const [creditLimit, setCreditLimit] = useState<number | undefined>(undefined);
   const [closingDay, setClosingDay] = useState('');
   const [dueDay, setDueDay] = useState('');
-  const [selectedColor, setSelectedColor] = useState<string>(PRESET_COLORS[0]); // vermelho
+  const [selectedColor, setSelectedColor] = useState<string>(PRESET_COLORS[0]);
   const [selectedIcon, setSelectedIcon] = useState<string>('credit-card');
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,7 +87,6 @@ export default function CardCreateScreen() {
     (bank: Bank) => {
       const previous = BANKS.find((b) => b.code === parseBankIcon(selectedIcon));
       setSelectedIcon(toBankIcon(bank.code));
-      // Pré-preenche o nome se estiver vazio ou ainda for o do banco anterior
       if (!name.trim() || name.trim() === previous?.name) setName(bank.name.slice(0, 40));
     },
     [name, selectedIcon],
@@ -237,7 +234,6 @@ export default function CardCreateScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -251,7 +247,6 @@ export default function CardCreateScreen() {
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
 
-        {/* Preview */}
         <View className="mb-8 items-center">
           <View
             className="mb-3 h-24 w-24 items-center justify-center rounded-3xl"
@@ -270,7 +265,6 @@ export default function CardCreateScreen() {
           )}
         </View>
 
-        {/* Nome */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Nome
@@ -297,7 +291,6 @@ export default function CardCreateScreen() {
           </View>
         </View>
 
-        {/* Conta bancária — obrigatório */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Conta bancária
@@ -348,7 +341,6 @@ export default function CardCreateScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Últimos 4 dígitos */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Últimos 4 dígitos{' '}
@@ -378,7 +370,6 @@ export default function CardCreateScreen() {
           </View>
         </View>
 
-        {/* Limite de crédito */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Limite de crédito{' '}
@@ -409,7 +400,6 @@ export default function CardCreateScreen() {
           </View>
         </View>
 
-        {/* Dias de fechamento e vencimento */}
         <View className="mb-6 flex-row gap-4">
           <View className="flex-1">
             <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
@@ -470,7 +460,6 @@ export default function CardCreateScreen() {
           </View>
         </View>
 
-        {/* Cor */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Cor
@@ -482,7 +471,6 @@ export default function CardCreateScreen() {
           />
         </View>
 
-        {/* Banco */}
         <View className="mb-8">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Banco

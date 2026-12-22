@@ -1,8 +1,8 @@
 /**
- * Extrai apenas os campos alterados de um TanStack Form usando `fieldMeta.isDefaultValue`.
+ * Extracts only the modified fields from a TanStack Form using `fieldMeta.isDefaultValue`.
  *
- * `isDefaultValue === false` significa que o valor atual difere do `defaultValues` —
- * flag correto para construção de PATCH (não-persistente: valor real vs default).
+ * `isDefaultValue === false` means the current value differs from `defaultValues` —
+ * the right flag for building a PATCH (non-persistent: actual value vs. default).
  */
 export function buildFormPatch<T extends Record<string, unknown>>(
   fieldMeta: Record<string, { isDefaultValue: boolean }>,

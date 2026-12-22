@@ -184,7 +184,6 @@ export function TransactionDetailsModal({
                   },
             ]}
           >
-            {/* Hero header */}
             <View
               style={{
                 backgroundColor: typeColor + '15',
@@ -306,7 +305,6 @@ export function TransactionDetailsModal({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
             >
-              {/* Informações */}
               <View
                 style={{
                   backgroundColor: colors.cardBackground,
@@ -477,7 +475,6 @@ export function TransactionDetailsModal({
                 </View>
               </View>
 
-              {/* Comprovante */}
               {isPaid && (
                 <View
                   style={{
@@ -610,7 +607,6 @@ export function TransactionDetailsModal({
                 </View>
               )}
 
-              {/* Anexos */}
               <View
                 style={{
                   backgroundColor: colors.cardBackground,

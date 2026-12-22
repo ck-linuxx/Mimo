@@ -5,9 +5,7 @@ import { attachments } from 'db/schema';
 import type { Attachment, NewAttachment } from 'types/attachment';
 
 const MAX_ATTACHMENTS = 5;
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-
-
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export function useAttachments(transactionId?: string) {
   const [data, setData] = useState<Attachment[]>([]);
@@ -51,7 +49,6 @@ export function useAttachments(transactionId?: string) {
         return `Máximo de ${MAX_ATTACHMENTS} anexos por transação atingido`;
       }
 
-      // base64 length → approximate byte size
       const approxBytes = (newAttachment.data.length * 3) / 4;
       if (approxBytes > MAX_FILE_SIZE) {
         return 'Arquivo muito grande (máximo 10 MB)';

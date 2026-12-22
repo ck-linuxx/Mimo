@@ -168,7 +168,6 @@ export default function PluggyInboxScreen() {
   const handleDirectImport = useCallback(
     (item: EnrichedStagingItem) => {
       if (!item.hasMappedTarget) {
-        // Sem conta mapeada: abre o modal de edição para o usuário escolher a conta/cartão
         setEditingItem(item);
         return;
       }
@@ -406,7 +405,6 @@ export default function PluggyInboxScreen() {
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
       maxWidth={isNotebookMode ? (contentMaxWidth ?? 1200) : (formMaxWidth ?? 720)}>
-      {/* Header */}
       <View
         className="flex-row items-center justify-between pb-4 pt-2"
         style={{ paddingHorizontal: isNotebookMode ? 24 : 20 }}>
@@ -442,7 +440,6 @@ export default function PluggyInboxScreen() {
         }}
       />
 
-      {/* Barra de Ações: Recarregar | Importar / Conflitos */}
       <View
         className="mb-3 flex-row items-center"
         style={{ marginHorizontal: isNotebookMode ? 24 : 20, gap: 10 }}>
@@ -472,7 +469,6 @@ export default function PluggyInboxScreen() {
         )}
       </View>
 
-      {/* Barra de seleção múltipla */}
       {selectionMode && (
         <View
           className="mb-3 flex-row items-center justify-between rounded-2xl px-4 py-2.5"

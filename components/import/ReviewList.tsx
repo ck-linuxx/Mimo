@@ -90,7 +90,6 @@ export function ReviewList({ items, onEdit, onDelete }: ReviewListProps) {
           </View>
         )}
 
-        {/* Summary */}
         <View className="mb-3 rounded-2xl bg-light-card-background p-4 dark:bg-dark-card-background">
           <View className="mb-2 flex-row justify-between">
             <Text className="text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">

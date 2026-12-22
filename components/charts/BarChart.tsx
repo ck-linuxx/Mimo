@@ -9,10 +9,7 @@ import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 import { formatCurrency } from 'utils/formatCurrency';
 
-// Registrar extensões uma única vez no módulo
 echarts.use([SVGRenderer, EBarChart, GridComponent, TooltipComponent]);
-
-// ─── Paleta de fallback ───────────────────────────────────────────────────────
 
 const SERIES_PALETTE = [
   '#D4AF37',
@@ -23,26 +20,22 @@ const SERIES_PALETTE = [
   '#ec4899',
 ] as const;
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface BarChartSeries {
   name: string;
   data: number[];
-  /** Cor hex opcional. Se omitida, usa paleta automática. */
+  /** Optional hex color. If omitted, uses the automatic palette. */
   color?: string;
 }
 
 export interface BarChartProps {
   series: BarChartSeries[];
-  /** Labels do eixo X (ex: ['Jan/25', 'Fev/25', ...]) */
+  /** X-axis labels (e.g., ['Jan/25', 'Feb/25', ...]) */
   xAxisLabels: string[];
-  /** Altura do componente em dp. @default 260 */
+  /** Component height in dp. @default 260 */
   height?: number;
-  /** Texto do empty state quando não há dados com valores > 0. */
+  /** Empty state text when there is no data with values > 0. */
   emptyText?: string;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function BarChart({
   series,
@@ -141,12 +134,10 @@ export function BarChart({
     return echartsOption;
   }, [series, xAxisLabels, colors]);
 
-  // Inicializa (uma vez) e atualiza a option sempre que dados/tema/tamanho mudam
   useEffect(() => {
     if (!chartRef.current || containerWidth === 0) return;
 
     if (!chartInstanceRef.current) {
-      // Adia init até após animações de navegação terminarem
       const task = InteractionManager.runAfterInteractions(() => {
         if (!chartRef.current) return;
         chartInstanceRef.current = echarts.init(chartRef.current, 'light', {
@@ -163,7 +154,6 @@ export function BarChart({
     chartInstanceRef.current.setOption(buildOption(), { notMerge: false, lazyUpdate: true });
   }, [buildOption, containerWidth, height]);
 
-  // Dispose apenas no unmount
   useEffect(() => {
     return () => {
       chartInstanceRef.current?.dispose();
@@ -175,7 +165,6 @@ export function BarChart({
     <View
       style={{ height }}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}>
-      {/* SvgChart sempre montado — evita dispose/reinit ao trocar loading/dados */}
       <SvgChart ref={chartRef} />
       {!hasData ? (
         <View

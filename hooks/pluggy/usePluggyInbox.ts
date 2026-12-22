@@ -172,7 +172,6 @@ export function usePluggyInbox(initialStatus: PluggyReviewStatus = 'pending') {
     queryFn: fetchPluggyInboxData,
   });
 
-  // Atualiza automaticamente o cache do React Query quando uma sincronização termina
   useEffect(() => {
     let prevSyncing = false;
     return subscribeSyncState((s) => {
@@ -201,7 +200,11 @@ export function usePluggyInbox(initialStatus: PluggyReviewStatus = 'pending') {
       if (filters.bankAccountId && item.staging.bankAccountId !== filters.bankAccountId) {
         return false;
       }
-      if (filters.status === 'pending' && filters.conflictFilter && filters.conflictFilter !== 'all') {
+      if (
+        filters.status === 'pending' &&
+        filters.conflictFilter &&
+        filters.conflictFilter !== 'all'
+      ) {
         const itemHasConflict =
           !item.hasMappedTarget || item.isInvoicePayment || item.candidatesCount > 0;
         if (filters.conflictFilter === 'with_conflict' && !itemHasConflict) {
@@ -238,7 +241,7 @@ export function fetchPluggyPendingCount(): number {
   return countPendingTransactions();
 }
 
-/** Hook leve com React Query para o badge de transações pendentes em Settings / Home. */
+/** Lightweight React Query hook for the pending transactions badge in Settings / Home. */
 export function usePluggyPendingBadge(): {
   pendingCount: number;
   refetch: () => void;

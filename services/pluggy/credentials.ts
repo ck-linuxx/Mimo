@@ -14,7 +14,7 @@ export interface PluggyCredentials {
 }
 
 /**
- * Credenciais ficam SOMENTE no SecureStore (nunca no SQLite, no bundle ou no backup).
+ * Credentials are stored ONLY in SecureStore (never in SQLite, bundle, or backup).
  */
 export async function getCredentials(): Promise<PluggyCredentials | null> {
   const [clientId, clientSecret] = await Promise.all([
@@ -36,7 +36,7 @@ export async function saveCredentials(credentials: PluggyCredentials): Promise<v
   ]);
 }
 
-/** Apaga somente as credenciais. Dados em staging/transações são preservados. */
+/** Deletes only the credentials. Staging/transaction data is preserved. */
 export async function clearCredentials(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(KEY_CLIENT_ID),
@@ -45,8 +45,8 @@ export async function clearCredentials(): Promise<void> {
 }
 
 /**
- * Item IDs informados manualmente (fallback caso `GET /items` não liste as conexões).
- * Não são segredos, mas ficam junto das credenciais para serem removidos ao desconectar.
+ * Manually entered Item IDs (fallback if `GET /items` does not list connections).
+ * Not secrets, but stored alongside credentials so they are removed on disconnect.
  */
 export async function getManualItemIds(): Promise<string[]> {
   const raw = await SecureStore.getItemAsync(KEY_ITEM_IDS);
@@ -71,4 +71,3 @@ export async function saveManualItemIds(itemIds: string[]): Promise<void> {
 export async function clearManualItemIds(): Promise<void> {
   await SecureStore.deleteItemAsync(KEY_ITEM_IDS);
 }
-

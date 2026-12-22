@@ -18,9 +18,9 @@ interface UsePluggyCredentialsResult {
   setClientId: (v: string) => void;
   setClientSecret: (v: string) => void;
   setItemIdsText: (v: string) => void;
-  /** Valida (POST /auth) e, se OK, salva. Lança PluggyError em caso de falha. */
+  /** Validates (POST /auth) and saves if OK. Throws PluggyError on failure. */
   saveAndTest: () => Promise<void>;
-  /** Apaga SOMENTE as credenciais (e Item IDs manuais). Dados importados permanecem. */
+  /** Deletes ONLY credentials (and manual Item IDs). Imported data remains. */
   disconnect: () => Promise<void>;
 }
 
@@ -58,7 +58,6 @@ export function usePluggyCredentials(): UsePluggyCredentialsResult {
 
   const saveAndTest = useCallback(async () => {
     const credentials = { clientId: clientId.trim(), clientSecret: clientSecret.trim() };
-    // Só persiste se a Pluggy aceitar as credenciais.
     await authenticate(credentials);
     await saveCredentials(credentials);
     await saveManualItemIds(parseItemIds(itemIdsText));
@@ -87,4 +86,3 @@ export function usePluggyCredentials(): UsePluggyCredentialsResult {
     disconnect,
   };
 }
-

@@ -27,13 +27,9 @@ import { DatePickerModal } from 'components/DatePickerModal';
 import { GoalStatusEnum } from 'types/financialGoal';
 import type { FinancialGoal } from 'types/financialGoal';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function formatDateShort(d: Date): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function GoalEditScreen() {
   const { theme } = useTheme();
@@ -44,12 +40,8 @@ export default function GoalEditScreen() {
 
   const { alertConfig, visible, hideAlert, showSuccess, showError } = useCustomAlert();
 
-  // ─── Carregamento inicial ─────────────────────────────────────────────────
-
   const [loadingGoal, setLoadingGoal] = useState(true);
   const [goal, setGoal] = useState<FinancialGoal | null>(null);
-
-  // ─── Campos do formulário ─────────────────────────────────────────────────
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -69,8 +61,6 @@ export default function GoalEditScreen() {
   const [selectedIcon, setSelectedIcon] = useState<string>(CATEGORY_ICONS[0]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // ─── Load goal ────────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (!id) return;
@@ -100,8 +90,6 @@ export default function GoalEditScreen() {
     setLoadingGoal(false);
   }, [id]);
 
-  // ─── Handlers de valor ────────────────────────────────────────────────────
-
   const handleTargetAmountChange = useCallback((text: string) => {
     const digits = text.replace(/\D/g, '');
     if (!digits) {
@@ -129,8 +117,6 @@ export default function GoalEditScreen() {
     );
     setCurrentAmount(numeric);
   }, []);
-
-  // ─── Submit ───────────────────────────────────────────────────────────────
 
   const handleSave = useCallback(async () => {
     if (!goal) return;
@@ -227,8 +213,6 @@ export default function GoalEditScreen() {
     showError,
   ]);
 
-  // ─── Loading / Not found ─────────────────────────────────────────────────
-
   if (loadingGoal) {
     return (
       <ScreenWrapper style={{ backgroundColor: colors.background }}>
@@ -258,16 +242,11 @@ export default function GoalEditScreen() {
     );
   }
 
-  // ─── Parcela mensal ───────────────────────────────────────────────────────
-
   const monthlyInstallment = calcMonthlyInstallment(targetAmount, currentAmount, startAt, finishAt);
   const months = monthlyInstallment !== null ? calcMonthsRange(startAt, finishAt) : 0;
 
-  // ─── Form ─────────────────────────────────────────────────────────────────
-
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -281,7 +260,6 @@ export default function GoalEditScreen() {
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
 
-        {/* Preview */}
         <View className="mb-8 items-center">
           <View
             className="mb-3 h-24 w-24 items-center justify-center rounded-3xl"
@@ -308,7 +286,6 @@ export default function GoalEditScreen() {
           )}
         </View>
 
-        {/* Título */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Título
@@ -335,7 +312,6 @@ export default function GoalEditScreen() {
           </View>
         </View>
 
-        {/* Descrição */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Descrição{' '}
@@ -362,7 +338,6 @@ export default function GoalEditScreen() {
           </View>
         </View>
 
-        {/* Valor alvo */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Valor alvo
@@ -390,7 +365,6 @@ export default function GoalEditScreen() {
           </View>
         </View>
 
-        {/* Valor atual */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Valor atual{' '}
@@ -427,13 +401,11 @@ export default function GoalEditScreen() {
           )}
         </View>
 
-        {/* Período */}
         <View className="mb-3">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Período
           </Text>
           <View className="flex-row gap-3">
-            {/* Início */}
             <TouchableOpacity
               className="flex-1 flex-row items-center gap-2 rounded-2xl px-3"
               style={{
@@ -455,7 +427,6 @@ export default function GoalEditScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* Término */}
             <TouchableOpacity
               className="flex-1 flex-row items-center gap-2 rounded-2xl px-3"
               style={{
@@ -479,7 +450,6 @@ export default function GoalEditScreen() {
           </View>
         </View>
 
-        {/* Card de parcela mensal */}
         {monthlyInstallment !== null && (
           <View
             className="flex-row items-center gap-3 rounded-2xl px-4 py-3 mb-6"
@@ -502,7 +472,6 @@ export default function GoalEditScreen() {
         )}
         {monthlyInstallment === null && <View className="mb-6" />}
 
-        {/* Cor */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Cor
@@ -514,7 +483,6 @@ export default function GoalEditScreen() {
           />
         </View>
 
-        {/* Ícone */}
         <View className="mb-8">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Ícone
@@ -527,7 +495,6 @@ export default function GoalEditScreen() {
           />
         </View>
 
-        {/* Botão Salvar */}
         <AppButton
           label="Salvar Alterações"
           loadingLabel="Salvando..."

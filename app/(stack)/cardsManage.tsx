@@ -31,9 +31,6 @@ import { formatCurrency } from 'utils/formatCurrency';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { Card } from 'types';
 
-
-// ─── CardItem ─────────────────────────────────────────────────────────────────
-
 type Colors = typeof darkColors | typeof lightColors;
 
 interface CardItemProps {
@@ -113,8 +110,6 @@ function CardItem({ item, onDeactivate, colors }: CardItemProps) {
   );
 }
 
-// ─── Screen ───────────────────────────────────────────────────────────────────
-
 export default function CardsManageScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -150,7 +145,6 @@ export default function CardsManageScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 720}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>

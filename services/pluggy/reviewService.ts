@@ -67,7 +67,7 @@ function importSingleInTransaction(
 }
 
 /**
- * Importa um item do staging (`pluggy_transactions`), criando uma nova transação em `transactions`.
+ * Imports a staging item (`pluggy_transactions`), creating a new transaction in `transactions`.
  */
 export function importStagingTransaction(
   stagingId: string,
@@ -125,8 +125,8 @@ export function importStagingTransaction(
 }
 
 /**
- * Vincula um item do staging a uma transação existente em `transactions`,
- * preservando categoria, notas, anexos e descrição que o usuário já tinha cadastrado.
+ * Links a staging item to an existing transaction in `transactions`,
+ * preserving the category, notes, attachments, and description already set by the user.
  */
 export function linkStagingTransaction(stagingId: string, targetTransactionId: string): void {
   const staging = db
@@ -147,7 +147,8 @@ export function linkStagingTransaction(stagingId: string, targetTransactionId: s
   }
 
   const now = Date.now();
-  const shouldMarkPaid = staging.externalStatus === 'POSTED' && target.status === 'pending' && !target.cardId;
+  const shouldMarkPaid =
+    staging.externalStatus === 'POSTED' && target.status === 'pending' && !target.cardId;
 
   expo.withTransactionSync(() => {
     db.update(transactions)
@@ -175,7 +176,7 @@ export function linkStagingTransaction(stagingId: string, targetTransactionId: s
 }
 
 /**
- * Marca uma transação de staging como ignorada. Ela permanece no banco local para não voltar em próximas syncs.
+ * Marks a staging transaction as ignored. It remains in the local database so it does not reappear on future syncs.
  */
 export function ignoreStagingTransaction(stagingId: string): void {
   const now = Date.now();
@@ -191,9 +192,9 @@ export function ignoreStagingTransaction(stagingId: string): void {
 }
 
 /**
- * Reverte uma decisão anterior (`imported`, `linked` ou `ignored`), devolvendo o item para `pending`.
- * - Se estava `imported`: apaga a transação criada em `transactions`.
- * - Se estava `linked`: limpa `externalId`, `externalStatus` e volta `source='manual'` na transação principal.
+ * Reverts a previous decision (`imported`, `linked`, or `ignored`), returning the item to `pending`.
+ * - If `imported`: deletes the created transaction from `transactions`.
+ * - If `linked`: clears `externalId`, `externalStatus`, and restores `source='manual'` on the main transaction.
  */
 export function undoStagingDecision(stagingId: string): void {
   const staging = db
@@ -207,9 +208,7 @@ export function undoStagingDecision(stagingId: string): void {
 
   expo.withTransactionSync(() => {
     if (staging.reviewStatus === 'imported' && staging.importedTransactionId) {
-      db.delete(transactions)
-        .where(eq(transactions.id, staging.importedTransactionId))
-        .run();
+      db.delete(transactions).where(eq(transactions.id, staging.importedTransactionId)).run();
     } else if (staging.reviewStatus === 'linked' && staging.importedTransactionId) {
       db.update(transactions)
         .set({
@@ -236,7 +235,7 @@ export function undoStagingDecision(stagingId: string): void {
 }
 
 /**
- * Confirma e aplica na transação principal uma atualização vinda do banco (`bankChangedAt != null`).
+ * Confirms and applies an update from the bank (`bankChangedAt != null`) to the main transaction.
  */
 export function applyBankUpdateToTransaction(stagingId: string): void {
   const staging = db
@@ -269,7 +268,7 @@ export function applyBankUpdateToTransaction(stagingId: string): void {
   });
 }
 
-/** Ignora em lote (batches de 10 itens) os IDs informados. */
+/** Ignores the given IDs in batches of 10 items. */
 export async function bulkIgnoreStaging(
   stagingIds: string[],
   onProgress?: BulkProgressCallback
@@ -300,7 +299,7 @@ export async function bulkIgnoreStaging(
   return total;
 }
 
-/** Importa uma lista de transações de staging em batches de 10 itens (1 transação SQLite por batch). */
+/** Imports a list of staging transactions in batches of 10 items (1 SQLite transaction per batch). */
 async function importStagingBatchList(
   rows: PluggyTransaction[],
   bankAccountsMap: Map<string, BankAccount>,
@@ -346,7 +345,6 @@ async function importStagingBatchList(
           );
           importedCount += 1;
         } catch {
-          // ignora falha individual e continua no lote
         }
       }
     });
@@ -358,7 +356,7 @@ async function importStagingBatchList(
   return importedCount;
 }
 
-/** Importa em lote (batches de 10 itens) os IDs informados. */
+/** Imports the given IDs in batches of 10 items. */
 export async function bulkImportStaging(
   stagingIds: string[],
   onProgress?: BulkProgressCallback
@@ -391,10 +389,10 @@ export async function bulkImportStaging(
 }
 
 /**
- * Importa todas as transações pendentes "sem conflito" em batches de 10 itens:
- * - Que não sejam pagamento de fatura (`isInvoicePayment === false`)
- * - Que não tenham candidatos de vínculo (`findMatchCandidates().length === 0`)
- * - Cuja conta do banco já tenha conta/cartão de destino mapeado no mimo
+ * Imports all "conflict-free" pending transactions in batches of 10 items:
+ * - Not an invoice payment (`isInvoicePayment === false`)
+ * - No match candidates (`findMatchCandidates().length === 0`)
+ * - Bank account already has a mapped target account/card in mimo
  */
 export async function bulkImportConflictFree(
   items?: PluggyTransaction[],
@@ -470,4 +468,3 @@ export async function bulkImportConflictFree(
 
   return { imported, skipped };
 }
-

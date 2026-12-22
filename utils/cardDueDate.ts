@@ -1,16 +1,16 @@
 /**
- * Calcula a data de vencimento da fatura de cartão de crédito a partir da
- * data da compra e do dia de fechamento do cartão.
+ * Computes the credit card bill due date from the purchase date
+ * and the card's closing day.
  *
- * Regras:
- * - `purchaseDate.getDate() < closingDay` → dueDate = closingDay do mesmo mês
- * - `purchaseDate.getDate() >= closingDay` → dueDate = closingDay do mês seguinte
- * - Overflow de dias (ex: closingDay=31 em fevereiro) → usa o último dia do mês alvo
- * - `closingDay` null/undefined → dueDate = purchaseDate.getTime() (sem cartão)
+ * Rules:
+ * - `purchaseDate.getDate() < closingDay` → dueDate = closingDay of the same month
+ * - `purchaseDate.getDate() >= closingDay` → dueDate = closingDay of the next month
+ * - Day overflow (e.g., closingDay=31 in February) → uses the last day of the target month
+ * - `closingDay` null/undefined → dueDate = purchaseDate.getTime() (no card)
  *
- * @param purchaseDate - Data real da compra
- * @param closingDay - Dia de fechamento da fatura (1–31), ou null/undefined
- * @returns Timestamp em milissegundos do início do dia de vencimento
+ * @param purchaseDate - Actual purchase date
+ * @param closingDay - Statement closing day (1–31), or null/undefined
+ * @returns Timestamp in milliseconds of the start of the due date
  */
 export function computeCardDueDate(
   purchaseDate: Date,
@@ -23,19 +23,16 @@ export function computeCardDueDate(
   const purchaseDay = purchaseDate.getDate();
 
   let targetYear = purchaseDate.getFullYear();
-  let targetMonth = purchaseDate.getMonth(); // 0-indexed
+  let targetMonth = purchaseDate.getMonth();
 
   if (purchaseDay >= closingDay) {
-    // Compra no dia do fechamento ou depois → próxima fatura (mês seguinte)
     targetMonth += 1;
     if (targetMonth > 11) {
       targetMonth = 0;
       targetYear += 1;
     }
   }
-  // else: compra antes do fechamento → fatura do mesmo mês
 
-  // Tratar overflow: ex closingDay=31 em fevereiro (28 dias)
   const daysInTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
   const effectiveDay = Math.min(closingDay, daysInTargetMonth);
 

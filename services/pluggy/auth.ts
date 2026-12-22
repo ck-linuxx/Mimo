@@ -4,7 +4,7 @@ import { PluggyError, type PluggyAuthResponse } from './types';
 
 export const PLUGGY_BASE_URL = PLUGGY_ROUTES.BASE_URL;
 
-/** A apiKey da Pluggy vale 2h; renovamos antes disso. */
+/** Pluggy apiKey is valid for 2h; refresh before it expires. */
 const API_KEY_TTL_MS = 110 * 60 * 1000;
 
 let cache: { apiKey: string; expiresAt: number; clientId: string } | null = null;
@@ -21,7 +21,7 @@ export function clearApiKeyCache(): void {
   rejectedAuth = null;
 }
 
-/** Autentica com as credenciais informadas (usado também para "Salvar e testar"). */
+/** Authenticates with the provided credentials (also used for "Save and test"). */
 export async function authenticate(credentials: PluggyCredentials): Promise<string> {
   const credKey = credentialsKey(credentials);
   let response: Response;
@@ -42,7 +42,10 @@ export async function authenticate(credentials: PluggyCredentials): Promise<stri
       );
     }
     const detail = err instanceof Error ? ` (${err.message})` : '';
-    throw new PluggyError('network', `Sem conexão com a Pluggy. Verifique sua internet ou firewall${detail}.`);
+    throw new PluggyError(
+      'network',
+      `Sem conexão com a Pluggy. Verifique sua internet ou firewall${detail}.`
+    );
   }
 
   if (response.status === 401 || response.status === 403 || response.status === 400) {
@@ -50,7 +53,11 @@ export async function authenticate(credentials: PluggyCredentials): Promise<stri
     try {
       const errData = await response.json();
       if (__DEV__) {
-        console.warn('[Pluggy Auth] Resposta de autenticação recusada:', response.status, errData?.message ?? '');
+        console.warn(
+          '[Pluggy Auth] Resposta de autenticação recusada:',
+          response.status,
+          errData?.message ?? ''
+        );
       }
       if (errData?.message) detail = `: ${errData.message}`;
     } catch {
@@ -81,7 +88,11 @@ export async function authenticate(credentials: PluggyCredentials): Promise<stri
         console.warn('[Pluggy Auth] Falha do servidor Pluggy:', response.status);
       }
     }
-    throw new PluggyError('server', `Falha ao autenticar (HTTP ${response.status}). ${errorBody}`.trim(), response.status);
+    throw new PluggyError(
+      'server',
+      `Falha ao autenticar (HTTP ${response.status}). ${errorBody}`.trim(),
+      response.status
+    );
   }
 
   const data = (await response.json()) as PluggyAuthResponse;
@@ -101,7 +112,7 @@ export async function authenticate(credentials: PluggyCredentials): Promise<stri
   return data.apiKey;
 }
 
-/** Retorna uma apiKey válida (cache em memória, renovada quando expira, com deduplicação concorrente). */
+/** Returns a valid apiKey (in-memory cache, refreshed on expiration, with concurrent deduplication). */
 export async function getApiKey(forceRefresh = false): Promise<string> {
   const credentials = await getCredentials();
   if (!credentials) throw new PluggyError('auth', 'Credenciais da Pluggy não configuradas.');
@@ -112,8 +123,7 @@ export async function getApiKey(forceRefresh = false): Promise<string> {
   }
 
   const trimmedClientId = credentials.clientId.trim();
-  const valid =
-    cache && cache.clientId === trimmedClientId && cache.expiresAt > Date.now();
+  const valid = cache && cache.clientId === trimmedClientId && cache.expiresAt > Date.now();
   if (!forceRefresh && cache && valid) return cache.apiKey;
 
   if (!forceRefresh && inFlightAuth && inFlightAuth.clientId === trimmedClientId) {
@@ -128,4 +138,3 @@ export async function getApiKey(forceRefresh = false): Promise<string> {
   inFlightAuth = { clientId: trimmedClientId, promise };
   return promise;
 }
-

@@ -1,10 +1,10 @@
 /**
- * Shim para expo-media-library/ExpoMediaLibraryNext.
+ * Shim for expo-media-library/ExpoMediaLibraryNext.
  *
- * O expo-media-library@57.0.4 renomeou o módulo nativo para 'ExpoMediaLibraryNext',
- * mas essa versão pode não estar disponível no Expo Go SDK 57 (registrada como 'ExpoMediaLibrary').
+ * expo-media-library@57.0.4 renamed the native module to 'ExpoMediaLibraryNext',
+ * but this version may not be available in Expo Go SDK 57 (registered as 'ExpoMediaLibrary').
  *
- * Este shim tenta os dois nomes e retorna {} como fallback seguro.
+ * This shim tries both names and returns {} as a safe fallback.
  */
 import { requireOptionalNativeModule } from 'expo-modules-core';
 

@@ -25,23 +25,16 @@ import { ACCOUNT_TYPE_LABELS } from 'utils/transactionLabels';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 import type { Account } from 'types';
 
-// ─── Constantes ───────────────────────────────────────────────────────────────
-
-
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AccountDetailScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  // ─── Estado da conta (carregamento síncrono) ──────────────────────────────
 
   const [account, setAccount] = useState<Account | null>(null);
   const [mappedBankAccount, setMappedBankAccount] = useState<BankAccount | null>(null);
@@ -62,11 +55,9 @@ export default function AccountDetailScreen() {
     loadAccount();
   }, [loadAccount]);
 
-  // ─── Navegação de mês ─────────────────────────────────────────────────────
-
   const today = useMemo(() => new Date(), []);
   const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth()); // 0-based
+  const [month, setMonth] = useState(today.getMonth());
 
   const navegarMes = (direcao: 'anterior' | 'proximo') => {
     if (direcao === 'anterior') {
@@ -78,25 +69,18 @@ export default function AccountDetailScreen() {
     }
   };
 
-  // ─── Paginação ────────────────────────────────────────────────────────────
-
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
 
-  // Reset de página ao trocar mês
   useEffect(() => {
     setPage(0);
   }, [year, month]);
-
-  // ─── Hooks de dados ───────────────────────────────────────────────────────
 
   const { data: allCards, loading: cardsLoading } = useCards();
   const { data: allTransactions, loading: txLoading, refetch: refetchTx } = useTransactions(year, month);
   const { balance, loading: balanceLoading } = useAccountBalance(id ?? null);
 
-  // ─── Dados derivados ──────────────────────────────────────────────────────
-
-  /** Cartões com FK apontando para esta conta */
+  /** Cards with FK pointing to this account */
   const linkedCards = useMemo(
     () => allCards.filter((c) => c.accountId === id),
     [allCards, id],
@@ -114,9 +98,6 @@ export default function AccountDetailScreen() {
   const { data: txPage, totalCount: txPageTotal, loading: txPageLoading, refetch: refetchTxPage } =
     useAccountTransactionsPaginated(id ?? null, linkedCardIds, year, month, page, pageSize);
 
-  // Saldo no início do mês selecionado:
-  // saldo inicial da conta + impacto de todas as transações pagas ANTES do mês.
-  // Isola a projeção ao período selecionado sem vazamento de meses adjacentes.
   const [balanceAtMonthStart, setBalanceAtMonthStart] = useState<number | null>(null);
 
   const loadBalanceAtMonthStart = useCallback(() => {
@@ -127,7 +108,6 @@ export default function AccountDetailScreen() {
     const monthStartTs = new Date(year, month, 1, 0, 0, 0, 0).getTime();
     let paidImpact = 0;
 
-    // Transações pagas da própria conta antes do início do mês
     const acctPaid = db
       .select({ amount: transactions.amount, type: transactions.type })
       .from(transactions)
@@ -142,7 +122,6 @@ export default function AccountDetailScreen() {
       paidImpact += tx.type === TransactionTypeEnum.Income ? tx.amount : -tx.amount;
     }
 
-    // Transações pagas dos cartões vinculados antes do início do mês
     if (linkedCardIds.length > 0) {
       const cardPaid = db
         .select({ amount: transactions.amount, type: transactions.type })
@@ -167,8 +146,8 @@ export default function AccountDetailScreen() {
   }, [loadBalanceAtMonthStart]);
 
   /**
-   * Transações do mês que pertencem à conta diretamente ou via cartão vinculado.
-   * Canceladas são excluídas.
+   * Month's transactions belonging to the account directly or via a linked card.
+   * Canceled transactions are excluded.
    */
   const accountTxs = useMemo(
     () =>
@@ -180,7 +159,7 @@ export default function AccountDetailScreen() {
     [allTransactions, id, linkedCardIdSet],
   );
 
-  /** Valor utilizado no mês por cartão (despesas pagas + pendentes, não canceladas) */
+  /** Amount used in the month per card (paid + pending expenses, not canceled) */
   const usedByCard = useMemo(() => {
     const map = new Map<string, number>();
     for (const tx of accountTxs) {
@@ -191,10 +170,10 @@ export default function AccountDetailScreen() {
   }, [accountTxs]);
 
   /**
-   * Projeção financeira scoped ao mês selecionado.
-   * Base = balanceAtMonthStart (saldo real no dia 1 do mês, sem influência de outros meses).
-   * Projeção = base + impacto de TODAS as txs do mês (pagas + pendentes), pois
-   * balanceAtMonthStart ainda não as contabiliza.
+   * Financial projection scoped to the selected month.
+   * Base = balanceAtMonthStart (actual balance on the 1st of the month, unaffected by other months).
+   * Projection = base + impact of ALL month's txs (paid + pending), since
+   * balanceAtMonthStart does not account for them yet.
    */
   const { projection15d, projectionEndOfMonth } = useMemo(() => {
     if (balanceAtMonthStart === null) return { projection15d: null, projectionEndOfMonth: null };
@@ -214,7 +193,7 @@ export default function AccountDetailScreen() {
     return { projection15d: proj15, projectionEndOfMonth: projEnd };
   }, [balanceAtMonthStart, accountTxs, year, month]);
 
-  /** Séries para o gráfico: fluxo diário acumulado (real e projetado) */
+  /** Chart series: cumulative daily cash flow (actual and projected) */
   const { dayLabels, chartSeries } = useMemo(() => {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const labels = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));
@@ -235,7 +214,6 @@ export default function AccountDetailScreen() {
       }
     }
 
-    // Tornar cumulativo (fluxo acumulado do mês)
     for (let i = 1; i < daysInMonth; i++) {
       realDeltas[i] += realDeltas[i - 1];
       projDeltas[i] += projDeltas[i - 1];
@@ -250,8 +228,6 @@ export default function AccountDetailScreen() {
     };
   }, [accountTxs, year, month, colors.incomeColor, colors.primaryGold]);
 
-  // ─── Helpers visuais ──────────────────────────────────────────────────────
-
   const accentColor = account?.color ?? colors.primaryGold;
   const isLoadingInitial = loadingAccount || cardsLoading;
 
@@ -265,7 +241,6 @@ export default function AccountDetailScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={contentMaxWidth ?? 840}>
-      {/* ── Cabeçalho fixo ──────────────────────────────────────────────── */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -278,7 +253,6 @@ export default function AccountDetailScreen() {
         />
       </View>
 
-      {/* ── Estados: carregando / conta não encontrada ───────────────────── */}
       {isLoadingInitial ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
@@ -295,7 +269,6 @@ export default function AccountDetailScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 32 }}>
 
-          {/* ── Identidade da conta ───────────────────────────────────── */}
           <View className="items-center mb-6 px-5">
             <View
               className="w-24 h-24 rounded-3xl items-center justify-center mb-4"
@@ -310,7 +283,6 @@ export default function AccountDetailScreen() {
             </Text>
           </View>
 
-          {/* ── Saldo atual ───────────────────────────────────────────── */}
           <View className="px-5 mb-3">
             <View
               className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-5"
@@ -347,7 +319,6 @@ export default function AccountDetailScreen() {
             </View>
           </View>
 
-          {/* ── Tipo de conta ─────────────────────────────────────────── */}
           <View className="px-5 mb-5">
             <View
               className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-4"
@@ -370,7 +341,6 @@ export default function AccountDetailScreen() {
             </View>
           </View>
 
-          {/* ── Cartões vinculados (fixos da conta, fora do ciclo mensal) ── */}
           <View className="px-5 mb-5">
             <Text
               className="text-base font-bold mb-3"
@@ -400,11 +370,6 @@ export default function AccountDetailScreen() {
             )}
           </View>
 
-          {/* ════════════════════════════════════════════════════════════
-              Seções mensais — controladas pela navegação abaixo
-          ════════════════════════════════════════════════════════════ */}
-
-          {/* ── Navegação de mês ──────────────────────────────────────── */}
           <View className="flex-row items-center justify-between px-5 pb-5">
             <ActionButton icon="chevron-left" onPress={() => navegarMes('anterior')} />
             <View className="items-center">
@@ -418,7 +383,6 @@ export default function AccountDetailScreen() {
             <ActionButton icon="chevron-right" onPress={() => navegarMes('proximo')} />
           </View>
 
-          {/* ── Projeção Financeira ───────────────────────────────────── */}
           <View className="px-5 mb-5">
             <Text
               className="text-base font-bold mb-3"
@@ -429,7 +393,6 @@ export default function AccountDetailScreen() {
               className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-5"
               style={{ borderWidth: 1, borderColor: colors.borderColor }}>
 
-              {/* Ícone + descrição */}
               <View className="flex-row items-center gap-2 mb-4">
                 <View
                   className="w-8 h-8 rounded-xl items-center justify-center"
@@ -441,7 +404,6 @@ export default function AccountDetailScreen() {
                 </Text>
               </View>
 
-              {/* Dois valores lado a lado */}
               <View className="flex-row justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-xs mb-1" style={{ color: colors.textSecondary }}>
@@ -492,7 +454,6 @@ export default function AccountDetailScreen() {
             </View>
           </View>
 
-          {/* ── Gráfico: evolução do mês ──────────────────────────────── */}
           <View className="px-5 mb-5">
             <Text
               className="text-base font-bold mb-3"
@@ -512,7 +473,6 @@ export default function AccountDetailScreen() {
             </View>
           </View>
 
-          {/* ── Transações do mês ─────────────────────────────────────── */}
           <View className="px-5">
             <PaginatedList
               data={txPage}

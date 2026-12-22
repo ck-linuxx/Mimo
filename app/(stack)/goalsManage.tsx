@@ -32,8 +32,6 @@ import { GoalStatusEnum } from 'types/financialGoal';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { FinancialGoal } from 'types/financialGoal';
 
-// ─── Tab types ────────────────────────────────────────────────────────────────
-
 type GoalTab = 'active' | 'completed';
 
 const TABS: { key: GoalTab; label: string; icon: React.ComponentProps<typeof Feather>['name'] }[] =
@@ -41,8 +39,6 @@ const TABS: { key: GoalTab; label: string; icon: React.ComponentProps<typeof Fea
     { key: 'active', label: 'Em andamento', icon: 'target' },
     { key: 'completed', label: 'Concluídas', icon: 'check-circle' },
   ];
-
-// ─── TabButton ────────────────────────────────────────────────────────────────
 
 interface TabButtonProps {
   tab: (typeof TABS)[number];
@@ -92,8 +88,6 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
     </TouchableOpacity>
   );
 }
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function GoalsManageScreen() {
   const { theme } = useTheme();
@@ -155,7 +149,6 @@ export default function GoalsManageScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 720}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -164,7 +157,6 @@ export default function GoalsManageScreen() {
         <ActionButton icon="plus" onPress={() => router.push('/goalCreate')} />
       </View>
 
-      {/* Tabs */}
       <View className="flex-row gap-2 px-5 pb-4">
         {TABS.map((tab) => (
           <TabButton
@@ -176,7 +168,6 @@ export default function GoalsManageScreen() {
         ))}
       </View>
 
-      {/* Content */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />

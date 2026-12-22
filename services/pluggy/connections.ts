@@ -13,7 +13,7 @@ import {
 import { listAccounts, listItems } from './api';
 import type { PluggyAccount, PluggyItem } from './types';
 
-/** Status do item da Pluggy que exigem ação do usuário FORA do app (no Meu Pluggy). */
+/** Pluggy item statuses that require user action OUTSIDE the app (in Meu Pluggy). */
 export const ITEM_ACTION_REQUIRED_STATUSES = [
   'LOGIN_ERROR',
   'OUTDATED',
@@ -44,7 +44,11 @@ function upsertConnection(item: PluggyItem): BankConnection {
     ? (STATUS_MESSAGES[item.status] ?? `Status do item: ${item.status}`)
     : null;
 
-  const existing = db.select().from(bankConnections).where(eq(bankConnections.itemId, item.id)).get();
+  const existing = db
+    .select()
+    .from(bankConnections)
+    .where(eq(bankConnections.itemId, item.id))
+    .get();
   const values = {
     connectorName: item.connector?.name ?? null,
     connectorImageUrl: item.connector?.imageUrl ?? null,
@@ -73,7 +77,6 @@ function upsertBankAccount(connectionId: string, account: PluggyAccount): void {
     .where(eq(bankAccounts.pluggyAccountId, account.id))
     .get();
 
-  // Nunca sobrescreve localAccountId/localCardId/lastTxSyncAt (decisão do usuário / sync).
   const values = {
     connectionId,
     type,
@@ -103,8 +106,8 @@ export interface RefreshConnectionsResult {
 }
 
 /**
- * Descobre os itens e as contas na Pluggy e atualiza `bank_connections` / `bank_accounts`.
- * Somente leitura na Pluggy. Preserva o mapeamento de contas definido pelo usuário.
+ * Discovers items and accounts in Pluggy and updates `bank_connections` / `bank_accounts`.
+ * Read-only on Pluggy. Preserves user-defined account mappings.
  */
 export async function refreshConnections(): Promise<RefreshConnectionsResult> {
   const items = await listItems();
@@ -131,7 +134,7 @@ export async function refreshConnections(): Promise<RefreshConnectionsResult> {
   return { connections: items.length, accounts: accountsCount, needsAction };
 }
 
-/** Define o destino (conta ou cartão do mimo) de uma conta do banco. */
+/** Sets the target (mimo account or card) for a bank account. */
 export function setAccountMapping(
   bankAccountId: string,
   target: { localAccountId?: string | null; localCardId?: string | null }
@@ -166,19 +169,25 @@ export function countPendingTransactions(): number {
 }
 
 /**
- * Ação explícita do usuário: apaga staging, contas e conexões da integração.
- * NUNCA apaga transações já aprovadas em `transactions`.
+ * Explicit user action: deletes integration staging, accounts, and connections.
+ * NEVER deletes already-approved transactions in `transactions`.
  */
 export function clearIntegrationData(): void {
-  const accountIds = db.select({ id: bankAccounts.id }).from(bankAccounts).all().map((a) => a.id);
+  const accountIds = db
+    .select({ id: bankAccounts.id })
+    .from(bankAccounts)
+    .all()
+    .map((a) => a.id);
   if (accountIds.length > 0) {
-    db.delete(pluggyTransactions).where(inArray(pluggyTransactions.bankAccountId, accountIds)).run();
+    db.delete(pluggyTransactions)
+      .where(inArray(pluggyTransactions.bankAccountId, accountIds))
+      .run();
   }
   db.delete(bankAccounts).run();
   db.delete(bankConnections).run();
 }
 
-/** Usado para saber se ainda existe algo de uma conta específica (ex.: aviso ao desconectar). */
+/** Checks whether pending items remain for a specific account (e.g., disconnect warning). */
 export function hasPendingForAccount(bankAccountId: string): boolean {
   return (
     db
@@ -201,10 +210,10 @@ export interface CreateLocalTargetOptions {
 }
 
 /**
- * Cria no mimo a conta (BANK) ou o cartão (CREDIT) correspondente e já vincula.
- * Suporta customização de nome, cor e ícone da conta/cartão.
- * `accounts.balance` fica em 0: o saldo do banco NÃO é gravado (só transações aprovadas
- * entram na conta; o saldo do banco é exibido apenas como referência).
+ * Creates the corresponding account (BANK) or card (CREDIT) in mimo and links it.
+ * Supports customizing the account/card name, color, and icon.
+ * `accounts.balance` starts at 0: the bank balance is NOT saved (only approved transactions
+ * affect the account; the bank balance is shown for reference only).
  */
 export function createLocalTargetFor(
   bankAccountId: string,

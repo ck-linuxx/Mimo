@@ -20,10 +20,10 @@ interface UseCardMonthlyTotalsResult {
 }
 
 /**
- * Retorna totais mensais de despesas pagas de um cartão para os últimos `months` meses.
- * Cada item contém `label` (ex: "Abr/25") e `value` (soma em reais).
+ * Returns monthly totals of paid expenses for a card over the last `months` months.
+ * Each item contains `label` (e.g., "Abr/25") and `value` (sum in BRL).
  *
- * Retorno compatível com BarChart.
+ * Return shape is compatible with BarChart.
  */
 export function useCardMonthlyTotals(
   cardId: string | null | undefined,

@@ -1,15 +1,10 @@
 import React, { useCallback } from 'react';
 import { Pressable, Text, ActivityIndicator } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
-import { darkColors, lightColors } from 'themes/colors';
-import { useTheme } from 'themes';
-
-// ─── Tipos ────────────────────────────────────────────────────────────────────
+import { darkColors, lightColors, useTheme } from 'themes';
+import { SPRING_BOUNCE } from 'constants/animations';
+import { MaterialSymbol, type MaterialSymbolName } from 'components/MaterialSymbol';
 
 type ButtonSize = 'full' | 'half' | 'third';
 type ButtonVariant = 'primary' | 'danger' | 'ghost';
@@ -23,17 +18,16 @@ interface AppButtonProps {
   loading?: boolean;
   loadingLabel?: string;
   icon?: React.ComponentProps<typeof Feather>['name'];
+  symbolIcon?: MaterialSymbolName;
+  /** Pill shape (fully rounded) with Instrument Sans 13px/600 typography. */
+  pill?: boolean;
 }
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const SIZE_STYLE: Record<ButtonSize, object> = {
   full: { alignSelf: 'stretch' as const },
   half: { flex: 1 },
   third: { flex: 1 },
 };
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function AppButton({
   label,
@@ -44,6 +38,8 @@ export function AppButton({
   loading = false,
   loadingLabel,
   icon,
+  symbolIcon,
+  pill = false,
 }: AppButtonProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -55,16 +51,15 @@ export function AppButton({
   }));
 
   const handlePressIn = useCallback(() => {
-    scale.value = withSpring(0.94, { damping: 15, stiffness: 500 });
+    scale.set(withSpring(0.95, SPRING_BOUNCE));
   }, [scale]);
 
   const handlePressOut = useCallback(() => {
-    scale.value = withSpring(1, { damping: 16, stiffness: 400, mass: 0.5 });
+    scale.set(withSpring(1, SPRING_BOUNCE));
   }, [scale]);
 
   const isDisabled = disabled || loading;
 
-  // Cores por variante
   const bgColor = isDisabled
     ? colors.disabled
     : variant === 'primary'
@@ -81,9 +76,7 @@ export function AppButton({
         : colors.primaryGoldContrast;
 
   const borderStyle =
-    variant === 'ghost'
-      ? { borderWidth: 1.5, borderColor: colors.primaryGold }
-      : {};
+    variant === 'ghost' ? { borderWidth: 1.5, borderColor: colors.primaryGold } : {};
 
   return (
     <Animated.View style={[SIZE_STYLE[size], animStyle]}>
@@ -95,29 +88,45 @@ export function AppButton({
         style={[
           {
             backgroundColor: bgColor,
-            borderRadius: 16,
-            paddingVertical: 16,
+            borderRadius: pill ? 9999 : 16,
+            paddingVertical: pill ? 12 : 16,
+            paddingHorizontal: pill ? 20 : 16,
             alignItems: 'center',
             justifyContent: 'center',
             flexDirection: 'row',
             gap: 8,
           },
           borderStyle,
-        ]}
-      >
+        ]}>
         {loading ? (
           <>
             <ActivityIndicator size="small" color={textColor} />
             {loadingLabel && (
-              <Text style={{ color: textColor, fontSize: 17, fontWeight: '700' }}>
+              <Text
+                style={{
+                  color: textColor,
+                  fontSize: pill ? 13 : 17,
+                  lineHeight: pill ? 18 : undefined,
+                  fontWeight: pill ? '600' : '700',
+                }}>
                 {loadingLabel}
               </Text>
             )}
           </>
         ) : (
           <>
-            {icon && <Feather name={icon} size={18} color={textColor} />}
-            <Text style={{ color: textColor, fontSize: 17, fontWeight: '700' }}>
+            {symbolIcon ? (
+              <MaterialSymbol name={symbolIcon} size={16} color={textColor} />
+            ) : icon ? (
+              <Feather name={icon} size={18} color={textColor} />
+            ) : null}
+            <Text
+              style={{
+                color: textColor,
+                fontSize: pill ? 13 : 17,
+                lineHeight: pill ? 18 : undefined,
+                fontWeight: pill ? '600' : '700',
+              }}>
               {label}
             </Text>
           </>

@@ -37,11 +37,7 @@ import { formatCurrency } from 'utils/formatCurrency';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { Card } from 'types';
 
-// ─── Opções de meses disponíveis no seletor ───────────────────────────────────
-
 const MONTH_OPTIONS = [3, 6, 12];
-
-// ─── MonthChip: chip de seleção de quantidade de meses ───────────────────────
 
 function MonthChip({
   value,
@@ -99,16 +95,12 @@ function MonthChip({
   );
 }
 
-// ─── Screen ───────────────────────────────────────────────────────────────────
-
 export default function CardDetailScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { contentMaxWidth } = useBreakpoint();
-
-  // ─── Estado do cartão ──────────────────────────────────────────────────────
 
   const [card, setCard] = useState<Card | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,8 +115,6 @@ export default function CardDetailScreen() {
 
   useEffect(() => { loadCard(); }, [loadCard]);
 
-  // ─── Saldo em aberto: todas as despesas pendentes do cartão ───────────────
-
   const {
     data: billingSummary,
     loading: billingLoading,
@@ -137,15 +127,11 @@ export default function CardDetailScreen() {
     }, [refetchBilling]),
   );
 
-  // ─── Histórico paginado ────────────────────────────────────────────────────
-
   const [histPage, setHistPage]         = useState(0);
   const [histPageSize, setHistPageSize] = useState(5);
 
   const { data: histData, totalCount: histTotal, loading: histLoading, refetch: refetchHist } =
     useCardTransactionsPaginated(id, histPage, histPageSize);
-
-  // ─── Analytics: seletor de meses ─────────────────────────────────────────
 
   const [selectedMonths, setSelectedMonths] = useState(12);
 
@@ -154,8 +140,6 @@ export default function CardDetailScreen() {
 
   const { data: monthlyData, loading: monthlyLoading } =
     useCardMonthlyTotals(id, selectedMonths);
-
-  // ─── Helpers visuais ──────────────────────────────────────────────────────
 
   const accentColor     = card?.color ?? colors.primaryGold;
   const totalSpent      = billingSummary.totalSpent;
@@ -170,8 +154,6 @@ export default function CardDetailScreen() {
     [monthlyData, accentColor],
   );
   const barLabels = useMemo(() => monthlyData.map((m) => m.label), [monthlyData]);
-
-  // ─── Render ───────────────────────────────────────────────────────────────
 
   if (loading) {
     return (
@@ -212,7 +194,6 @@ export default function CardDetailScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={contentMaxWidth ?? 840}>
-      {/* ── Header fixo ────────────────────────────────────────────────── */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -228,7 +209,6 @@ export default function CardDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
 
-        {/* ── Bloco 1: Identidade do cartão ──────────────────────────── */}
         <InfoCard>
           <View className="items-center py-2">
             <View
@@ -249,9 +229,7 @@ export default function CardDetailScreen() {
           </View>
         </InfoCard>
 
-        {/* ── Bloco 2: Saldo em aberto ────────────────────────────────── */}
         <InfoCard>
-          {/* Cabeçalho */}
           <View className="flex-row items-center gap-2 mb-4">
             <View
               className="w-9 h-9 rounded-xl items-center justify-center"
@@ -270,7 +248,6 @@ export default function CardDetailScreen() {
             </View>
           </View>
 
-          {/* Total pendente */}
           {billingLoading ? (
             <Skeleton height={40} borderRadius={8} style={{ marginBottom: 4 }} />
           ) : (
@@ -285,7 +262,6 @@ export default function CardDetailScreen() {
             {pendingCount !== 1 ? 's' : ''}
           </Text>
 
-          {/* Barra de progresso do limite */}
           {creditLimit != null && creditLimit > 0 && (
             <>
               <View className="flex-row justify-between mb-1.5">
@@ -323,7 +299,6 @@ export default function CardDetailScreen() {
             </>
           )}
 
-          {/* CTA: Ver fatura em aberto */}
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() =>
@@ -345,7 +320,6 @@ export default function CardDetailScreen() {
           </TouchableOpacity>
         </InfoCard>
 
-        {/* ── Bloco 3: Informações compactas do cartão ────────────────── */}
         {(card.creditLimit != null || card.closingDay != null || card.dueDay != null) && (
           <View className="flex-row gap-3">
             {card.creditLimit != null && (
@@ -406,9 +380,7 @@ export default function CardDetailScreen() {
           </View>
         )}
 
-        {/* ── Bloco 4: Analytics ──────────────────────────────────────── */}
         <View>
-          {/* Título + seletor de meses */}
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-base font-bold" style={{ color: colors.textPrimary }}>
               Análise
@@ -425,7 +397,6 @@ export default function CardDetailScreen() {
             </View>
           </View>
 
-          {/* Donut: Gastos por categoria */}
           <InfoCard style={{ marginBottom: 0 }}>
             <Text className="text-sm font-semibold mb-1" style={{ color: colors.textPrimary }}>
               Gastos por categoria
@@ -444,7 +415,6 @@ export default function CardDetailScreen() {
             )}
           </InfoCard>
 
-          {/* Bar: Gastos mensais */}
           <InfoCard style={{ marginTop: 16 }}>
             <Text className="text-sm font-semibold mb-1" style={{ color: colors.textPrimary }}>
               Gastos mensais
@@ -465,7 +435,6 @@ export default function CardDetailScreen() {
           </InfoCard>
         </View>
 
-        {/* ── Bloco 5: Histórico paginado de transações ───────────────── */}
         <View>
           <Text
             className="text-base font-bold mb-3"

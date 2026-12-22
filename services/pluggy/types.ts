@@ -1,6 +1,6 @@
 /**
- * Tipos mínimos das respostas da API da Pluggy usados pelo mimo.
- * Referência: https://docs.pluggy.ai/pt/reference
+ * Minimal Pluggy API response types used by mimo.
+ * Reference: https://docs.pluggy.ai/pt/reference
  */
 
 export interface PluggyAuthResponse {
@@ -15,7 +15,7 @@ export interface PluggyConnector {
 
 export interface PluggyItem {
   id: string;
-  status: string; // UPDATED, UPDATING, LOGIN_ERROR, OUTDATED, WAITING_USER_INPUT...
+  status: string;
   executionStatus?: string;
   connector?: PluggyConnector;
   lastUpdatedAt?: string | null;
@@ -48,7 +48,7 @@ export interface PluggyTransactionDto {
   accountId: string;
   description: string;
   amount: number;
-  date: string; // ISO
+  date: string;
   type: 'CREDIT' | 'DEBIT';
   status?: 'POSTED' | 'PENDING' | string;
   category?: string | null;
@@ -58,13 +58,41 @@ export interface PluggyTransactionDto {
   creditCardMetadata?: PluggyCreditCardMetadata | null;
 }
 
+/** Investment returned by GET /v2/investments (almost all fields can be null). */
+export interface PluggyInvestmentDto {
+  id: string;
+  name: string | null;
+  code: string | null;
+  isin: string | null;
+  type: string | null;
+  subtype: string | null;
+  status: string | null;
+  itemId: string;
+  currencyCode: string | null;
+  balance: number | null;
+  value: number | null;
+  quantity: number | null;
+  amount: number | null;
+  amountOriginal: number | null;
+  amountProfit: number | null;
+  amountWithdrawal: number | null;
+  lastMonthRate: number | null;
+  lastTwelveMonthsRate: number | null;
+  annualRate: number | null;
+  issuer: string | null;
+  institution: { name?: string | null } | null;
+  dueDate: string | null;
+  purchaseDate: string | null;
+  date: string | null;
+}
+
 export interface PluggyListResponse<T> {
   results: T[];
 }
 
-/** Resposta de GET /v2/transactions (paginação por cursor). */
+/** Response from GET /v2/transactions (cursor pagination). */
 export interface PluggyCursorResponse<T> extends PluggyListResponse<T> {
-  /** Query string pronta (ex.: `?accountId=...&after=...`) ou null na última página. */
+  /** Ready-to-use query string (e.g., `?accountId=...&after=...`) or null on the last page. */
   next: string | null;
 }
 
@@ -81,4 +109,3 @@ export class PluggyError extends Error {
     this.status = status;
   }
 }
-

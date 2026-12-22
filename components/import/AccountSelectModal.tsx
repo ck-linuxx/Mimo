@@ -76,7 +76,6 @@ export function AccountSelectModal({
           </Text>
 
           <ScrollView showsVerticalScrollIndicator={false} className="mb-4">
-            {/* Create new account option */}
             <TouchableOpacity
               onPress={() => onSelect(null)}
               activeOpacity={0.7}
@@ -101,7 +100,6 @@ export function AccountSelectModal({
               </View>
             </TouchableOpacity>
 
-            {/* Existing accounts */}
             {accounts.map((account) => {
               const accentColor = account.color ?? colors.primaryGold;
               return (

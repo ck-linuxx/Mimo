@@ -119,7 +119,6 @@ export default function PaymentMethodSelectScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -128,7 +127,6 @@ export default function PaymentMethodSelectScreen() {
         <ActionButton icon="plus" onPress={onPressAdd} />
       </View>
 
-      {/* Toggle Conta | Cartão (só para despesa) */}
       {isExpense && (
         <View className="flex-row gap-2 px-6 pb-4">
           <Animated.View style={[{ flex: 1 }, accountTabStyle]}>
@@ -172,7 +170,6 @@ export default function PaymentMethodSelectScreen() {
         </View>
       )}
 
-      {/* Busca */}
       <View className="px-6 pt-2 pb-2">
         <View
           className="flex-row items-center rounded-2xl px-4"
@@ -200,7 +197,6 @@ export default function PaymentMethodSelectScreen() {
         </View>
       </View>
 
-      {/* Lista */}
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />

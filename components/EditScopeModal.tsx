@@ -92,7 +92,6 @@ export function EditScopeModal({
           className="w-full bg-light-background dark:bg-dark-background rounded-3xl p-6"
           style={[{ maxWidth: 400 }, cardStyle]}
         >
-          {/* Header */}
           <View className="flex-row justify-between items-center mb-6">
             <Text className="text-light-text-primary dark:text-dark-text-primary font-bold text-xl">
               Editar Transação
@@ -112,7 +111,6 @@ export function EditScopeModal({
               : 'Como deseja editar esta transação?'}
           </Text>
 
-          {/* Opções */}
           <View className="gap-3">
             {SCOPES.map((scope) => {
               const disabled = !hasGroup && scope.key !== 'only_this';
@@ -169,7 +167,6 @@ export function EditScopeModal({
             })}
           </View>
 
-          {/* Cancelar */}
           <TouchableOpacity
             onPress={onClose}
             activeOpacity={0.7}

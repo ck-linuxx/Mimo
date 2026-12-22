@@ -37,5 +37,7 @@ export type {
   PluggyReviewStatus,
   PluggyBankAccountType,
   PluggyImportWindowDays,
+  SyncSummary,
+  SyncOptions,
 } from './pluggy';
 

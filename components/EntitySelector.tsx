@@ -64,7 +64,6 @@ export function EntitySelector<T>({
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View
         className="flex-row items-center justify-between px-6 pb-4 pt-2"
       >
@@ -84,7 +83,6 @@ export function EntitySelector<T>({
         </View>
       </View>
 
-      {/* Search */}
       <View className="px-6 pt-4 pb-2">
         <View
           className="flex-row items-center rounded-2xl px-4"
@@ -113,7 +111,6 @@ export function EntitySelector<T>({
         </View>
       </View>
 
-      {/* List */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />

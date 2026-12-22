@@ -115,7 +115,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
         <Animated.View
           className="w-full rounded-3xl bg-light-background p-6 dark:bg-dark-background border border-light-border-color dark:border-dark-border-color"
           style={[{ maxWidth: 400 }, cardStyle]}>
-          {/* Header */}
           <View className="mb-5 flex-row items-center justify-between">
             <Text className="text-xl font-bold text-light-text-primary dark:text-dark-text-primary">
               Editar Lançamento
@@ -129,7 +128,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
-            {/* Description */}
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Descrição
             </Text>
@@ -141,7 +139,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
               placeholder="Descrição"
             />
 
-            {/* Amount */}
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Valor
             </Text>
@@ -154,7 +151,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
               placeholder="0,00"
             />
 
-            {/* Date */}
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Data (dd/MM/aaaa)
             </Text>
@@ -166,7 +162,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
               placeholder="dd/MM/aaaa"
             />
 
-            {/* Type */}
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Tipo
             </Text>
@@ -196,7 +191,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
               })}
             </View>
 
-            {/* Status */}
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Status
             </Text>
@@ -227,7 +221,6 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
             </View>
           </ScrollView>
 
-          {/* Save */}
           <TouchableOpacity
             onPress={handleSave}
             className="mt-4 items-center rounded-2xl py-4 bg-light-primary-gold dark:bg-dark-primary-gold"

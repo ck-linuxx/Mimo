@@ -11,7 +11,6 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
 } from 'react-native-reanimated';
-// (AnimatedColorItem removido — usa ColorPickerCarousel de components/IconPickerGrid)
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { db } from 'db/client';
@@ -32,8 +31,6 @@ import { IconPickerGrid, ColorPickerCarousel } from 'components/IconPickerGrid';
 import { CategoryTypeEnum, TransactionTypeEnum } from 'types';
 import type { Category } from 'types';
 
-
-
 const TRANSACTION_TYPE_TO_CATEGORY_TYPE: Record<TransactionTypeEnum, CategoryTypeEnum> = {
   [TransactionTypeEnum.Income]: CategoryTypeEnum.Income,
   [TransactionTypeEnum.Expense]: CategoryTypeEnum.Expense,
@@ -45,7 +42,7 @@ const CATEGORY_TYPE_LABELS: Record<CategoryTypeEnum, string> = {
   [CategoryTypeEnum.Both]: 'Ambos',
 };
 
-const CONTAINER_PADDING = 4; // p-1 (NativeWind) = 4px
+const CONTAINER_PADDING = 4;
 const typeValues = Object.values(CategoryTypeEnum) as CategoryTypeEnum[];
 
 export default function CategoryCreateScreen() {
@@ -69,7 +66,6 @@ export default function CategoryCreateScreen() {
   const [selectedIcon, setSelectedIcon] = useState<string>(CATEGORY_ICONS[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Animação do seletor de tipo
   const indicatorPos = useSharedValue(typeValues.indexOf(initialType));
   const containerWidth = useSharedValue(0);
 
@@ -100,7 +96,6 @@ export default function CategoryCreateScreen() {
       return;
     }
 
-    // Verifica duplicata (case-insensitive)
     const existing = db
       .select({ id: categories.id })
       .from(categories)
@@ -139,7 +134,6 @@ export default function CategoryCreateScreen() {
       cb?.(newCategory);
 
       showSuccess('Categoria criada!');
-      // volta 2 telas: categoryCreate → categorySelect → addTransaction
       router.dismiss(2);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Erro inesperado';
@@ -153,7 +147,6 @@ export default function CategoryCreateScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View
         className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
@@ -169,7 +162,6 @@ export default function CategoryCreateScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
-        {/* Preview */}
         <View className="mb-8 items-center">
           <View
             className="mb-3 h-24 w-24 items-center justify-center rounded-3xl"
@@ -187,7 +179,6 @@ export default function CategoryCreateScreen() {
           </Text>
         </View>
 
-        {/* Nome */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Nome
@@ -214,7 +205,6 @@ export default function CategoryCreateScreen() {
           </View>
         </View>
 
-        {/* Tipo */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Tipo
@@ -225,7 +215,6 @@ export default function CategoryCreateScreen() {
             onLayout={(e) => {
               containerWidth.value = e.nativeEvent.layout.width;
             }}>
-            {/* Indicador deslizante */}
             <Animated.View
               style={[
                 {
@@ -259,7 +248,6 @@ export default function CategoryCreateScreen() {
           </View>
         </View>
 
-        {/* Cor — carrossel horizontal */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Cor
@@ -271,7 +259,6 @@ export default function CategoryCreateScreen() {
           />
         </View>
 
-        {/* Ícone — grid paginada */}
         <View className="mb-8">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Ícone
@@ -284,7 +271,6 @@ export default function CategoryCreateScreen() {
           />
         </View>
 
-        {/* Botão Criar */}
         <AppButton
           label="Criar Categoria"
           loadingLabel="Criando..."

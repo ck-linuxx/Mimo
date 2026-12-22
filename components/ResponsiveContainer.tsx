@@ -5,23 +5,23 @@ import { useBreakpoint } from 'hooks/useBreakpoint';
 export interface ResponsiveContainerProps {
   children: React.ReactNode;
   /**
-   * Tipo pré-configurado de largura máxima:
-   * - 'content': dashboards, relatórios, tabelas (máx 1120px landscape / 840px portrait)
-   * - 'form': formulários, telas focadas, configurações (máx 640px)
-   * - 'full': sem limitação de largura
+   * Pre-configured maximum width preset:
+   * - 'content': dashboards, reports, tables (max 1120px landscape / 840px portrait)
+   * - 'form': forms, focused screens, settings (max 640px)
+   * - 'full': no width constraint
    * @default 'content'
    */
   type?: 'content' | 'form' | 'full';
   /**
-   * Sobrescreve a largura máxima em pixels em tablets.
+   * Overrides the maximum width in pixels on tablets.
    */
   maxWidth?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
- * Container responsivo que centraliza e limita a largura do conteúdo em tablets,
- * mantendo 100% da largura em celulares sem qualquer alteração.
+ * Responsive container that centers and constrains content width on tablets,
+ * keeping 100% width on phones without any changes.
  */
 export function ResponsiveContainer({
   children,

@@ -16,8 +16,8 @@ interface UseCardTransactionsPaginatedResult {
 }
 
 /**
- * Histórico paginado de transações de um cartão (todas as datas), com paginação
- * real via Drizzle limit/offset, excluindo canceladas.
+ * Paginated transaction history for a card (all dates), using true pagination
+ * via Drizzle limit/offset, excluding cancelled transactions.
  */
 export function useCardTransactionsPaginated(
   cardId: string | null | undefined,

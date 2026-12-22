@@ -111,7 +111,6 @@ export function CustomAlert({
             cardStyle,
           ]}
         >
-          {/* Ícone + Título */}
           <View style={{ alignItems: 'center', marginBottom: 16 }}>
             <View
               style={{
@@ -133,7 +132,6 @@ export function CustomAlert({
             </Text>
           </View>
 
-          {/* Mensagem */}
           {message && (
             <Text
               style={{
@@ -148,7 +146,6 @@ export function CustomAlert({
             </Text>
           )}
 
-          {/* Botões */}
           <View style={{ flexDirection: alertButtons.length === 2 ? 'row' : 'column', gap: 10 }}>
             {alertButtons.map((button, index) => {
               let bg        = colors.primaryGold;

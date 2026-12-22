@@ -5,8 +5,6 @@ import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
-
-
 export interface MonthIncomeExpense {
   label: string;
   income: number;
@@ -14,8 +12,8 @@ export interface MonthIncomeExpense {
 }
 
 /**
- * Retorna receitas e despesas pagas dos últimos 3 meses até o mês de referência
- * (inclusive). Usa 1 query com GROUP BY mês+tipo em vez de 6 queries em loop.
+ * Returns paid income and expenses for the last 3 months up to the reference month
+ * (inclusive). Uses 1 query with GROUP BY month+type instead of 6 queries in a loop.
  */
 export function useReportsLast3Months(year: number, month: number) {
   const [data, setData] = useState<MonthIncomeExpense[]>([]);
@@ -30,13 +28,11 @@ export function useReportsLast3Months(year: number, month: number) {
 
     taskRef.current = InteractionManager.runAfterInteractions(() => {
       try {
-        // Calcular range dos 3 meses de uma vez
         const startDate = new Date(year, month - 2, 1, 0, 0, 0, 0);
         const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
         const rangeStart = startDate.getTime();
         const rangeEnd = endDate.getTime();
 
-        // 1 query: todos os dados dos 3 meses, agrupados por mês+tipo
         const rows = db
           .select({
             monthKey: sql<string>`strftime('%Y-%m', ${transactions.date} / 1000, 'unixepoch', 'localtime')`,
@@ -57,7 +53,6 @@ export function useReportsLast3Months(year: number, month: number) {
           )
           .all();
 
-        // Montar mapa monthKey → { income, expense }
         const map = new Map<string, { income: number; expense: number }>();
         for (const row of rows) {
           const entry = map.get(row.monthKey) ?? { income: 0, expense: 0 };
@@ -66,7 +61,6 @@ export function useReportsLast3Months(year: number, month: number) {
           map.set(row.monthKey, entry);
         }
 
-        // Montar resultado na ordem correta (i=2 → i=0)
         const result: MonthIncomeExpense[] = [];
         for (let i = 2; i >= 0; i--) {
           const d = new Date(year, month - i, 1);
