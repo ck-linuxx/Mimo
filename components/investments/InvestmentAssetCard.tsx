@@ -51,8 +51,10 @@ export function InvestmentAssetCard({ investment, hidden, onPress }: InvestmentA
         accessibilityLabel={`Ver detalhes de ${investment.title}`}
         className="flex-row items-center justify-between gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-light-icon-background dark:bg-dark-icon-background">
-            <MaterialSymbol name={iconName} size={18} color={iconColor} />
+          <View
+            className="h-12 w-12 items-center justify-center rounded-xl"
+            style={{ backgroundColor: iconColor + '20' }}>
+            <MaterialSymbol name={iconName} size={24} color={iconColor} />
           </View>
           <View className="min-w-0 flex-1 gap-1">
             <Text

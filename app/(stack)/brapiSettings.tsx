@@ -4,12 +4,11 @@ import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { darkColors, lightColors, useTheme } from 'themes';
 import { PRESS_PRESETS } from 'constants/animations';
-import { useBreakpoint } from 'hooks/useBreakpoint';
 import { useCustomAlert } from 'hooks/useCustomAlert';
 import { usePressAnimation } from 'hooks/usePressAnimation';
 import { useBrapiToken } from 'hooks/brapi/useBrapiToken';
 import { BrapiError } from 'services/brapi/types';
-import { HeaderIconButton } from 'components/HeaderIconButton';
+import { ScreenHeader } from 'components/ScreenHeader';
 import { ScreenWrapper } from 'components/ScreenWrapper';
 import { CustomAlert } from 'components/CustomAlert';
 import { AppButton } from 'components/AppButton';
@@ -21,7 +20,6 @@ const BRAPI_DASHBOARD_URL = 'https://brapi.dev/dashboard';
 export default function BrapiSettingsScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
-  const { isTablet } = useBreakpoint();
   const router = useRouter();
 
   const {
@@ -83,23 +81,7 @@ export default function BrapiSettingsScreen() {
 
   return (
     <ScreenWrapper maxWidth={448}>
-      <View className="flex-row items-center gap-3 border-b border-light-border-color px-4 py-3 dark:border-dark-border-color">
-        <HeaderIconButton
-          icon="arrow_back"
-          onPress={() => router.back()}
-          accessibilityLabel="Voltar"
-          color={colors.textPrimary}
-        />
-        <View className="flex-1 gap-1">
-          <Text
-            className={`${isTablet ? 'text-title-lg' : 'text-title-md'} font-semibold text-light-text-primary dark:text-dark-text-primary`}>
-            brapi
-          </Text>
-          <Text className="text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
-            Cotações, histórico de 3 meses e proventos
-          </Text>
-        </View>
-      </View>
+      <ScreenHeader title="brapi" onBack={() => router.back()} />
 
       <ScrollView
         className="flex-1"

@@ -123,7 +123,6 @@ export default function InvestmentsReportScreen() {
     <ScreenWrapper maxWidth={448}>
       <InvestmentHeader
         title="Relatórios"
-        subtitle="Evolução e alocação da carteira"
         onBack={() => router.back()}
         hidden={hidden}
         onTogglePrivacy={togglePrivacy}

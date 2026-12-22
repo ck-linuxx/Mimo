@@ -744,6 +744,49 @@ import { TextInput } from 'components/TextInput';
 
 ---
 
+### `ScreenHeader.tsx`
+
+Cabeçalho padrão para todas as telas em stack (`app/(stack)/`). Renderiza botão de voltar (`ActionButton` `chevron-left`) à esquerda, título centralizado (`text-xl font-bold`, `numberOfLines={1}`, sem subtítulo e sem borda inferior) e ações opcionais à direita com largura simétrica para manter o título centralizado.
+
+**Importação:**
+```tsx
+import { ScreenHeader } from 'components/ScreenHeader';
+```
+
+**Props (`ScreenHeaderProps`):**
+```ts
+interface ScreenHeaderProps {
+  title: string;
+  onBack: () => void;
+  rightActions?: React.ReactNode;
+  /** Número de botões de 40px à direita, usado para manter o título centralizado (padrão: 0). */
+  rightActionCount?: number;
+}
+```
+
+**Uso:**
+```tsx
+// Cabeçalho simples (apenas botão voltar + título centralizado)
+<ScreenHeader title="Integrações" onBack={() => router.back()} />
+
+// Cabeçalho com 2 botões à direita (ex.: atualizar + privacidade)
+<ScreenHeader
+  title="Investimentos"
+  onBack={() => router.back()}
+  rightActionCount={2}
+  rightActions={
+    <>
+      <ActionButton icon="refresh-cw" onPress={onRefresh} accessibilityLabel="Atualizar dados" />
+      <ActionButton icon="eye" onPress={onTogglePrivacy} accessibilityLabel="Ocultar valores" />
+    </>
+  }
+/>
+```
+
+**Regra:** sempre utilizar `ScreenHeader` em novas telas em stack em vez de montar `<View>` com cabeçalho inline.
+
+---
+
 ## Pasta `pluggy/`
 
 Componentes da Caixa de Entrada e Revisão da integração Pluggy (`app/(stack)/pluggyInbox.tsx`):
@@ -752,6 +795,34 @@ Componentes da Caixa de Entrada e Revisão da integração Pluggy (`app/(stack)/
 - `InboxItem.tsx`: card de transação em staging com badges (conta/cartão, `PENDING`, `Pagamento de fatura`, `Possível duplicata`, `Atualização do banco`), sugestão de vínculo em 1 toque e barra de ações (`Importar`, `Editar`, `Vincular`, `Ignorar`, `Desfazer`).
 - `ImportEditModal.tsx`: modal para editar descrição, valor, data, tipo, status, categoria e conta/cartão de destino antes de importar para `transactions`.
 - `MatchCandidatesModal.tsx`: modal para selecionar uma transação manual existente (candidatas automáticas por valor/data ou busca livre) e vincular ao registro da Pluggy sem duplicar.
+
+---
+
+## Padrão de Cabeçalhos (Telas Stack)
+
+- Sempre usar `ScreenHeader` (`components/ScreenHeader.tsx`) ou `ActionButton` (`components/ActionButton.tsx`) nos cabeçalhos das telas em `app/(stack)/` — nunca criar botões de ícone circulares com borda ou cabeçalhos customizados inline.
+- O botão de voltar deve usar `icon="chevron-left"` no `ActionButton` (40×40, `rounded-[12px]`, fundo `primaryGold`).
+- Ações à direita no cabeçalho também devem usar `ActionButton` (ex.: `refresh-cw` para atualizar, `eye`/`eye-off` para privacidade, `plus` para criar, `settings`/`inbox` para navegação).
+- O título deve ficar **centralizado** (`text-xl font-bold`, `text-center`, `numberOfLines={1}`), **sem subtítulo** e **sem borda inferior** (`border-b`). Quando houver botões à direita, manter largura lateral simétrica (`rightActionCount` no `ScreenHeader`) para preservar a centralização do título.
+
+## Padrão de Ícones em Cards
+
+- Containers de ícone em cards de lista, menu ou integração devem usar formato **quadrado arredondado** (`h-12 w-12 items-center justify-center rounded-xl`) com fundo translúcido da cor de destaque (`style={{ backgroundColor: accentColor + '20' }}`) e ícone em `size={24}` — nunca `rounded-full` com fundo cinza neutro (`iconBackground`).
+- A biblioteca de ícones pode ser `Feather` ou `MaterialSymbol`, mantendo sempre esse mesmo formato de container e proporção.
+
+## Componentização de Cards e Telas
+
+- Não declarar componentes de card reutilizáveis ou complexos inline dentro de arquivos de rota em `app/`. Extrair para `components/<modulo>/<NomeComponente>.tsx` (ex.: `components/integrations/IntegrationCard.tsx`).
+
+## Legibilidade e Renderização Condicional
+
+- **Evitar ternários longos ou aninhados em JSX** (ex.: encadeamentos `loading ? <Skeleton /> : !data ? <Empty /> : <Content />` com dezenas de linhas ou outros ternários dentro).
+- Preferir **early returns** em subcomponentes/funções auxiliares (ex.: `renderContent()` ou componentes dedicados para loading, estado vazio e conteúdo principal) ou variáveis/helpers descritivos antes do `return`, mantendo o JSX principal raso e fácil de ler.
+
+## Autonomia de Componentes de Feature
+
+- Quando um componente/card de feature possuir busca de dados ou cálculos próprios que **não** são compartilhados com outros blocos da tela pai, encapsular o hook e os cálculos/formatações derivados dentro do próprio componente (ex.: `InvestmentPositionCard` com `useBrapiQuote` e `InvestmentHistoryCard` com `useBrapiHistory`), recebendo da tela apenas os identificadores ou entidades mínimas necessárias (`ticker`, `investment`, `hidden`).
+- Manter o hook na tela pai apenas quando os dados forem compartilhados entre múltiplos componentes irmãos ou controlados por um refresh global da tela.
 
 
 

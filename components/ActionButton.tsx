@@ -15,6 +15,7 @@ interface ActionButtonProps {
   disabled?: boolean;
   /** Inner icon size. Default: 22 */
   iconSize?: number;
+  accessibilityLabel?: string;
 }
 
 export function ActionButton({
@@ -22,6 +23,7 @@ export function ActionButton({
   onPress,
   disabled = false,
   iconSize = 22,
+  accessibilityLabel,
 }: ActionButtonProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -47,6 +49,8 @@ export function ActionButton({
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         disabled={disabled}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="button"
         style={{
           width: 40,
           height: 40,

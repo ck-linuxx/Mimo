@@ -2,7 +2,7 @@
 
 ## Instruções para agentes IA
 
-> **Gerenciador de pacotes:** Sempre use **bun** para instalar dependências ou executar scripts (`bun add`, `bun remove`, `bun run`, etc.). Nunca use npm, yarn ou pnpm.
+> **Gerenciador de pacotes:** Sempre use **bun** / **bunx** para instalar dependências ou executar scripts e CLIs (`bun add`, `bun remove`, `bun run`, `bunx`, etc.). Nunca use npm, npx, yarn ou pnpm.
 
 > **Carregamento on-demand:** Antes de iniciar qualquer tarefa, identifique o domínio relevante na tabela abaixo e leia **apenas** o `CLAUDE.md` correspondente. Ignore os demais para economizar contexto.
 

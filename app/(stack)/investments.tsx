@@ -54,7 +54,6 @@ export default function InvestmentsScreen() {
     <ScreenWrapper maxWidth={448}>
       <InvestmentHeader
         title="Investimentos"
-        subtitle="Carteira consolidada"
         onBack={() => router.back()}
         hidden={hidden}
         onTogglePrivacy={togglePrivacy}
