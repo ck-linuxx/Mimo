@@ -108,7 +108,7 @@ flowchart LR
     end
     subgraph Hooks
         H1[usePluggyInvestments]
-        H2[useBrapiQuotes / useBrapiAsset]
+        H2[useBrapiAsset]
         H3[useInvestmentsReport]
     end
     U["utils/investments<br/>(classifica, calcula lucro, DY, evolução)"]

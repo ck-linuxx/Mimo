@@ -1,6 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getDividends, getHistory, getQuotes } from 'services/brapi/api';
+import {
+  BRAPI_HISTORY_RANGE,
+  fetchBrapiDividends,
+  fetchBrapiHistory,
+  fetchBrapiQuotes,
+  getDividends,
+} from 'services/brapi/api';
 import { BrapiError, type BrapiDividend, type BrapiDividendKind } from 'services/brapi/types';
 import { queryKeysBrapi } from 'constants/queryKeysBrapi';
 import {
@@ -14,28 +20,43 @@ import {
 const retryTransient = (count: number, error: unknown) =>
   error instanceof BrapiError ? error.kind === 'network' && count < 1 : count < 1;
 
+function normalizeTicker(ticker: string | null): string | null {
+  const normalized = ticker?.trim().toUpperCase() ?? '';
+  return normalized.length > 0 ? normalized : null;
+}
+
+async function fetchDividendsWithFallback(
+  fetcher: typeof getDividends,
+  ticker: string,
+  kind: BrapiDividendKind,
+  startDate: string
+): Promise<BrapiDividend[]> {
+  try {
+    return await fetcher(ticker, kind, startDate);
+  } catch (e) {
+    if (kind === 'fii' && e instanceof BrapiError && e.status === 400) {
+      return fetcher(ticker, 'fund', startDate);
+    }
+    throw e;
+  }
+}
+
 /** 12-month dividends; tries `kind` and, for FIIs that are FIAGRO/FI-Infra (400), falls back to the funds endpoint. */
 export async function getDividendsAuto(
   ticker: string,
   kind: BrapiDividendKind,
   startDate: string
 ): Promise<BrapiDividend[]> {
-  try {
-    return await getDividends(ticker, kind, startDate);
-  } catch (e) {
-    if (kind === 'fii' && e instanceof BrapiError && e.status === 400) {
-      return getDividends(ticker, 'fund', startDate);
-    }
-    throw e;
-  }
+  return fetchDividendsWithFallback(getDividends, ticker, kind, startDate);
 }
 
 /** Current asset quote (brapi). */
 export function useBrapiQuote(ticker: string | null) {
+  const normalizedTicker = normalizeTicker(ticker);
   const query = useQuery({
-    queryKey: queryKeysBrapi.quotes(ticker ? [ticker] : []),
-    queryFn: async () => (await getQuotes([ticker as string]))[0] ?? null,
-    enabled: !!ticker,
+    queryKey: queryKeysBrapi.quotes(normalizedTicker ? [normalizedTicker] : []),
+    queryFn: async () => (await fetchBrapiQuotes([normalizedTicker as string]))[0] ?? null,
+    enabled: !!normalizedTicker,
     staleTime: 1000 * 60 * 15,
     retry: retryTransient,
   });
@@ -49,10 +70,11 @@ export function useBrapiQuote(ticker: string | null) {
 
 /** Fixed 3-month history (weekly). */
 export function useBrapiHistory(ticker: string | null) {
+  const normalizedTicker = normalizeTicker(ticker);
   const query = useQuery({
-    queryKey: queryKeysBrapi.history(ticker ?? '', '3mo'),
-    queryFn: () => getHistory(ticker as string),
-    enabled: !!ticker,
+    queryKey: queryKeysBrapi.history(normalizedTicker ?? '', BRAPI_HISTORY_RANGE),
+    queryFn: () => fetchBrapiHistory(normalizedTicker as string),
+    enabled: !!normalizedTicker,
     staleTime: 1000 * 60 * 60 * 24,
     retry: retryTransient,
   });
@@ -70,12 +92,19 @@ export function useBrapiDividends(
   cls: InvestmentClass,
   price: number | null
 ) {
+  const normalizedTicker = normalizeTicker(ticker);
   const kind = dividendKindOf(cls);
   const startDate = useMemo(() => monthsAgoIso(12), []);
   const query = useQuery({
-    queryKey: queryKeysBrapi.dividends(ticker ?? '', kind ?? 'none', startDate),
-    queryFn: () => getDividendsAuto(ticker as string, kind as BrapiDividendKind, startDate),
-    enabled: !!ticker && !!kind,
+    queryKey: queryKeysBrapi.dividends(normalizedTicker ?? '', kind ?? 'none', startDate),
+    queryFn: () =>
+      fetchDividendsWithFallback(
+        fetchBrapiDividends,
+        normalizedTicker as string,
+        kind as BrapiDividendKind,
+        startDate
+      ),
+    enabled: !!normalizedTicker && !!kind,
     staleTime: 1000 * 60 * 60 * 24,
     retry: retryTransient,
   });
