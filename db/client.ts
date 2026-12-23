@@ -14,8 +14,7 @@ const proto = ExpoSQLitePreparedQuery.prototype as any;
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (this as any).stmt?.finalizeSync?.();
-      } catch (_) {
-      }
+      } catch {}
     }
   };
 });

@@ -8,6 +8,8 @@ import { AppButton } from 'components/AppButton';
 import { AppImage } from 'components/AppImage';
 import { buildInvestidor10Url, type InvestmentClass } from 'utils/investments/investments';
 
+const INVESTIDOR10_ORIGIN = 'https://investidor10.com.br';
+
 interface InvestmentInvestidor10CardProps {
   cls: InvestmentClass;
   ticker: string | null;
@@ -15,23 +17,33 @@ interface InvestmentInvestidor10CardProps {
 
 export function InvestmentInvestidor10Card({ cls, ticker }: InvestmentInvestidor10CardProps) {
   const url = useMemo(() => buildInvestidor10Url(cls, ticker), [cls, ticker]);
+  if (!url) return null;
+
+  return <Investidor10Content key={url} url={url} ticker={ticker?.trim().toUpperCase() ?? ''} />;
+}
+
+function Investidor10Content({ url, ticker }: { url: string; ticker: string }) {
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-
-  if (!url) {
-    return null;
-  }
+  const [attempt, setAttempt] = useState(0);
 
   const handleOpenExternal = () => {
     void Linking.openURL(url);
+  };
+
+  const handleRetry = () => {
+    setHasError(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
   };
 
   const renderEmbed = () => {
     if (Platform.OS === 'web') {
       return (
         <iframe
+          key={attempt}
           src={url}
-          title={`Investidor10 - ${ticker ?? 'Ativo'}`}
+          title={`Investidor10 - ${ticker || 'Ativo'}`}
           style={{ width: '100%', height: '100%', border: 0 }}
           onLoad={() => setLoading(false)}
           onError={() => {
@@ -44,17 +56,22 @@ export function InvestmentInvestidor10Card({ cls, ticker }: InvestmentInvestidor
 
     return (
       <WebView
+        key={attempt}
         source={{ uri: url }}
+        originWhitelist={[`${INVESTIDOR10_ORIGIN}/*`]}
+        onShouldStartLoadWithRequest={(request) => request.url.startsWith(INVESTIDOR10_ORIGIN)}
+        setSupportMultipleWindows={false}
+        incognito
         nestedScrollEnabled
         javaScriptEnabled
-        domStorageEnabled
         onLoadEnd={() => setLoading(false)}
         onError={() => {
           setLoading(false);
           setHasError(true);
         }}
         onHttpError={(event) => {
-          if (event.nativeEvent.statusCode >= 400) {
+          const { statusCode, url: failedUrl } = event.nativeEvent;
+          if (statusCode >= 400 && failedUrl === url) {
             setLoading(false);
             setHasError(true);
           }
@@ -72,7 +89,10 @@ export function InvestmentInvestidor10Card({ cls, ticker }: InvestmentInvestidor
           <Text className="text-center text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
             Não foi possível carregar a página do Investidor10.
           </Text>
-          <AppButton pill label="Abrir no navegador" onPress={handleOpenExternal} />
+          <View className="flex-row gap-2">
+            <AppButton pill label="Tentar novamente" onPress={handleRetry} />
+            <AppButton pill label="Abrir no navegador" onPress={handleOpenExternal} />
+          </View>
         </View>
       );
     }
@@ -94,7 +114,7 @@ export function InvestmentInvestidor10Card({ cls, ticker }: InvestmentInvestidor
     <View className="gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="flex-1 text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
-          Dados do {ticker?.trim()?.toUpperCase()}
+          Dados do {ticker}
         </Text>
 
         <ActionButton
