@@ -530,6 +530,12 @@ export default function PluggySettingsScreen() {
 
               {accountsOfConnection.map((bank) => {
                 const label = targetLabel(bank);
+                const fallbackHint =
+                  bank.type === 'CREDIT'
+                    ? 'Escolha o cartão de destino'
+                    : 'Escolha a conta de destino';
+                const destinationText = label ? `Destino: ${label}` : fallbackHint;
+
                 return (
                   <TouchableOpacity
                     key={bank.id}
@@ -553,11 +559,7 @@ export default function PluggySettingsScreen() {
                         className="text-xs"
                         style={{ color: label ? colors.textSecondary : colors.expenseColor }}
                         numberOfLines={1}>
-                        {label
-                          ? `Destino: ${label}`
-                          : bank.type === 'CREDIT'
-                            ? 'Escolha o cartão de destino'
-                            : 'Escolha a conta de destino'}
+                        {destinationText}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={18} color={colors.textSecondary} />

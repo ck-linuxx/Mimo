@@ -53,12 +53,12 @@ function CategoryItem({ item, onDelete, colors }: CategoryItemProps) {
   }, [scale]);
 
   const accentColor = item.color ?? colors.primaryGold;
-  const typeLabel =
-    item.type === CategoryTypeEnum.Income
-      ? 'Receita'
-      : item.type === CategoryTypeEnum.Expense
-        ? 'Despesa'
-        : 'Ambos';
+  let typeLabel = 'Ambos';
+  if (item.type === CategoryTypeEnum.Income) {
+    typeLabel = 'Receita';
+  } else if (item.type === CategoryTypeEnum.Expense) {
+    typeLabel = 'Despesa';
+  }
 
   return (
     <Animated.View entering={FadeIn} exiting={FadeOut} style={animStyle}>
@@ -232,11 +232,13 @@ export default function CategoriesManageScreen() {
         />
       </View>
 
-      {loading ? (
+      {loading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : error ? (
+      )}
+
+      {!loading && error && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text
@@ -245,7 +247,9 @@ export default function CategoriesManageScreen() {
             {error}
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!loading && !error && (
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}

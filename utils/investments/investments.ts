@@ -76,14 +76,14 @@ export function normalizeInvestment(dto: PluggyInvestmentDto): Investment {
   const cls = classifyInvestment(dto.type, dto.subtype);
   const code = dto.code?.trim().toUpperCase() ?? '';
   const nameAsTicker = dto.name?.trim().toUpperCase() ?? '';
-  const ticker =
-    cls !== 'fixed_income'
-      ? TICKER_RE.test(code)
-        ? code
-        : TICKER_RE.test(nameAsTicker)
-          ? nameAsTicker
-          : null
-      : null;
+  let ticker: string | null = null;
+  if (cls !== 'fixed_income') {
+    if (TICKER_RE.test(code)) {
+      ticker = code;
+    } else if (TICKER_RE.test(nameAsTicker)) {
+      ticker = nameAsTicker;
+    }
+  }
 
   const balance = finite(dto.balance) ?? finite(dto.amount) ?? 0;
   const quantity = finite(dto.quantity);

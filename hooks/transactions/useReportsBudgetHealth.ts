@@ -54,7 +54,12 @@ export function useReportsBudgetHealth(year: number, month: number) {
 
         const income = row?.income ?? 0;
         const spent = row?.spent ?? 0;
-        const percent = income > 0 ? Math.min(100, (spent / income) * 100) : spent > 0 ? 100 : 0;
+        let percent = 0;
+        if (income > 0) {
+          percent = Math.min(100, (spent / income) * 100);
+        } else if (spent > 0) {
+          percent = 100;
+        }
 
         setData({ income, spent, percent });
       } catch (e) {

@@ -848,7 +848,7 @@ export default function AddTransaction() {
                           });
                         }}
                       >
-                        {selectedAccount ? (
+                        {selectedAccount && (
                           <View className="flex-row items-center gap-3">
                             <View
                               className="w-10 h-10 rounded-lg items-center justify-center"
@@ -875,7 +875,8 @@ export default function AddTransaction() {
                               </Text>
                             </View>
                           </View>
-                        ) : selectedCard ? (
+                        )}
+                        {!selectedAccount && selectedCard && (
                           <View className="flex-row items-center gap-3">
                             <View
                               className="w-10 h-10 rounded-lg items-center justify-center"
@@ -903,7 +904,8 @@ export default function AddTransaction() {
                               </Text>
                             </View>
                           </View>
-                        ) : (
+                        )}
+                        {!selectedAccount && !selectedCard && (
                           <View className="flex-row items-center gap-3">
                             <View
                               className="w-10 h-10 rounded-lg items-center justify-center"

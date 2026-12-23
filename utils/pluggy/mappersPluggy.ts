@@ -150,12 +150,8 @@ export function mapStagingToNewTransaction(
 
   const isCredit = bankAccount?.type === 'CREDIT';
   const cardId = overrides.cardId !== undefined ? overrides.cardId : (bankAccount?.localCardId ?? null);
-  const accountId =
-    overrides.accountId !== undefined
-      ? overrides.accountId
-      : isCredit
-        ? (card?.accountId ?? null)
-        : (bankAccount?.localAccountId ?? null);
+  const fallbackAccountId = isCredit ? (card?.accountId ?? null) : (bankAccount?.localAccountId ?? null);
+  const accountId = overrides.accountId !== undefined ? overrides.accountId : fallbackAccountId;
 
   const defaultStatus = staging.externalStatus === 'PENDING' ? 'pending' : 'paid';
   const status = overrides.status ?? (isCredit ? 'pending' : defaultStatus);

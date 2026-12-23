@@ -144,17 +144,15 @@ export default function GoalDetailScreen() {
   const isCompleted = goal.status === GoalStatusEnum.Completed;
   const isCancelled = goal.status === GoalStatusEnum.Cancelled;
 
-  const statusLabel = isActive
-    ? 'Em andamento'
-    : isCompleted
-      ? 'Concluída'
-      : 'Cancelada';
-
-  const statusColor = isActive
-    ? colors.primaryGold
-    : isCompleted
-      ? colors.incomeColor
-      : colors.expenseColor;
+  let statusLabel = 'Cancelada';
+  let statusColor: string = colors.expenseColor;
+  if (isActive) {
+    statusLabel = 'Em andamento';
+    statusColor = colors.primaryGold;
+  } else if (isCompleted) {
+    statusLabel = 'Concluída';
+    statusColor = colors.incomeColor;
+  }
 
   const progressBarColor = isCompleted ? colors.incomeColor : accentColor;
 

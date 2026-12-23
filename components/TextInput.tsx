@@ -101,12 +101,14 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
     );
   }
 
+  const passwordIcon: React.ComponentProps<typeof Feather>['name'] = isPasswordVisible
+    ? 'eye-off'
+    : 'eye';
   const iconName: React.ComponentProps<typeof Feather>['name'] = secureTextEntry
-    ? isPasswordVisible
-      ? 'eye-off'
-      : 'eye'
+    ? passwordIcon
     : (rightIcon ?? 'eye');
 
+  const passwordAccessibilityLabel = isPasswordVisible ? 'Ocultar conteúdo' : 'Mostrar conteúdo';
   const handleRightPress = secureTextEntry ? togglePasswordVisibility : onRightIconPress;
 
   return (
@@ -124,13 +126,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
         onPressOut={handlePressOut}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={
-          secureTextEntry
-            ? isPasswordVisible
-              ? 'Ocultar conteúdo'
-              : 'Mostrar conteúdo'
-            : undefined
-        }>
+        accessibilityLabel={secureTextEntry ? passwordAccessibilityLabel : undefined}>
         <Animated.View style={iconAnimStyle}>
           <Feather name={iconName} size={20} color={colors.textSecondary} />
         </Animated.View>

@@ -153,11 +153,13 @@ export default function CardsManageScreen() {
         <ActionButton icon="plus" onPress={() => router.push('/cardCreate')} />
       </View>
 
-      {loading ? (
+      {loading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : error ? (
+      )}
+
+      {!loading && error && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text
@@ -166,7 +168,9 @@ export default function CardsManageScreen() {
             {error}
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!loading && !error && (
         <FlatList
           data={data}
           keyExtractor={(item) => item.id}

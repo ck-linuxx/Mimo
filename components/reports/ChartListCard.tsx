@@ -253,7 +253,7 @@ export function ChartListCard({
           backgroundColor: colors.cardBackground,
         }}
       >
-        {!selectedId ? (
+        {!selectedId && (
           <View
             style={{
               minHeight: pageSize * 77,
@@ -269,13 +269,17 @@ export function ChartListCard({
               Selecione um item acima para ver as transacoes
             </Text>
           </View>
-        ) : isListLoading ? (
+        )}
+
+        {selectedId && isListLoading && (
           <View style={{ padding: 10, gap: 8 }}>
             <Skeleton height={68} borderRadius={12} />
             <Skeleton height={68} borderRadius={12} />
             <Skeleton height={68} borderRadius={12} />
           </View>
-        ) : transactions.length > 0 ? (
+        )}
+
+        {selectedId && !isListLoading && transactions.length > 0 && (
           <Animated.View style={listAnimStyle}>
             {transactions.map((transaction, index) => (
               <View key={transaction.id}>
@@ -292,7 +296,9 @@ export function ChartListCard({
               </View>
             ))}
           </Animated.View>
-        ) : (
+        )}
+
+        {selectedId && !isListLoading && transactions.length === 0 && (
           <View
             style={{
               minHeight: pageSize * 77,

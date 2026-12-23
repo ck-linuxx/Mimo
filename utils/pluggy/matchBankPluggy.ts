@@ -215,11 +215,10 @@ export function matchBankPluggy(params: {
     };
   }
 
-  const defaultName = rawConnector
-    ? isCredit
-      ? `${rawConnector} Cartão`
-      : rawConnector
-    : rawAccount || (isCredit ? 'Novo Cartão' : 'Nova Conta');
+  let defaultName = rawAccount || (isCredit ? 'Novo Cartão' : 'Nova Conta');
+  if (rawConnector) {
+    defaultName = isCredit ? `${rawConnector} Cartão` : rawConnector;
+  }
 
   return {
     bank: null,

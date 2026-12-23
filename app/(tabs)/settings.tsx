@@ -688,41 +688,47 @@ export default function SettingsScreen() {
             })}
           </View>
 
-          {activeTab === 'accounts' ? (
-            loadingAccounts ? (
-              <View className="items-center py-6">
-                <ActivityIndicator color={colors.primaryGold} />
-              </View>
-            ) : accountsData.length === 0 ? (
-              <View className="items-center py-6">
-                <Feather name="credit-card" size={32} color={colors.disabled} />
-                <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
-                  Nenhuma conta cadastrada
-                </Text>
-              </View>
-            ) : (
-              accountsData.map((account) => <AccountCard key={account.id} item={account} />)
-            )
-          ) : loadingCards ? (
+          {activeTab === 'accounts' && loadingAccounts && (
             <View className="items-center py-6">
               <ActivityIndicator color={colors.primaryGold} />
             </View>
-          ) : cardsData.length === 0 ? (
+          )}
+          {activeTab === 'accounts' && !loadingAccounts && accountsData.length === 0 && (
+            <View className="items-center py-6">
+              <Feather name="credit-card" size={32} color={colors.disabled} />
+              <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                Nenhuma conta cadastrada
+              </Text>
+            </View>
+          )}
+          {activeTab === 'accounts' &&
+            !loadingAccounts &&
+            accountsData.length > 0 &&
+            accountsData.map((account) => <AccountCard key={account.id} item={account} />)}
+
+          {activeTab !== 'accounts' && loadingCards && (
+            <View className="items-center py-6">
+              <ActivityIndicator color={colors.primaryGold} />
+            </View>
+          )}
+          {activeTab !== 'accounts' && !loadingCards && cardsData.length === 0 && (
             <View className="items-center py-6">
               <Feather name="credit-card" size={32} color={colors.disabled} />
               <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
                 Nenhum cartão cadastrado
               </Text>
             </View>
-          ) : (
+          )}
+          {activeTab !== 'accounts' &&
+            !loadingCards &&
+            cardsData.length > 0 &&
             cardsData.map((card) => (
               <CreditCardItem
                 key={card.id}
                 item={card}
                 pendingAmount={cardsPending.get(card.id) ?? 0}
               />
-            ))
-          )}
+            ))}
         </View>
 
         {isNotebookMode ? (

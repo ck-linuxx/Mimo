@@ -55,6 +55,16 @@ function DayButton({ day, isSelected, isToday, onPress, colors }: DayButtonProps
     transform: [{ scale: scale.value }],
   }));
 
+  let backgroundColor: string = 'transparent';
+  let textColor: string = colors.textPrimary;
+  if (isSelected) {
+    backgroundColor = colors.primaryGold;
+    textColor = colors.background;
+  } else if (isToday) {
+    backgroundColor = colors.primaryGold + '20';
+    textColor = colors.primaryGold;
+  }
+
   return (
     <TouchableOpacity
       onPress={() => onPress(day)}
@@ -68,11 +78,7 @@ function DayButton({ day, isSelected, isToday, onPress, colors }: DayButtonProps
             borderRadius: 10,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: isSelected
-              ? colors.primaryGold
-              : isToday
-                ? colors.primaryGold + '20'
-                : 'transparent',
+            backgroundColor,
             borderWidth: 1,
             borderColor: isSelected || isToday ? colors.primaryGold : 'transparent',
           },
@@ -82,11 +88,7 @@ function DayButton({ day, isSelected, isToday, onPress, colors }: DayButtonProps
         <Text
           style={{
             fontWeight: '600',
-            color: isSelected
-              ? colors.background
-              : isToday
-                ? colors.primaryGold
-                : colors.textPrimary,
+            color: textColor,
           }}
         >
           {day}

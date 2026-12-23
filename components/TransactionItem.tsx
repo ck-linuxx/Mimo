@@ -139,6 +139,37 @@ export function TransactionItem({
     </TouchableOpacity>
   );
 
+  let rowStyle: Record<string, unknown> = {
+    backgroundColor: colors.cardBackground,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderColor,
+  };
+  if (variant === 'card') {
+    rowStyle = {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      padding: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 12,
+    };
+  } else if (variant === 'flat') {
+    rowStyle = {
+      backgroundColor: colors.cardBackground,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+    };
+  }
+
   return (
     <>
       <Swipeable
@@ -149,37 +180,7 @@ export function TransactionItem({
         <TouchableOpacity
           onPress={handleItemPress}
           activeOpacity={0.7}
-          style={
-            variant === 'card'
-              ? {
-                  backgroundColor: colors.cardBackground,
-                  borderRadius: 16,
-                  padding: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 12,
-                }
-              : variant === 'flat'
-              ? {
-                  backgroundColor: colors.cardBackground,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 14,
-                  paddingHorizontal: 16,
-                }
-              : {
-                  backgroundColor: colors.cardBackground,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 16,
-                  paddingHorizontal: 16,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.borderColor,
-                }
-          }>
+          style={rowStyle}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
             <View
               style={{

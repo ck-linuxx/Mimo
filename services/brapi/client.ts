@@ -236,12 +236,12 @@ export async function fetchDividends(
   const params = new URLSearchParams({ symbols: ticker });
   if (options.startDate) params.set('startDate', options.startDate);
   if (options.endDate) params.set('endDate', options.endDate);
-  const base =
-    kind === 'stock'
-      ? BRAPI_ROUTES.STOCKS_DIVIDENDS
-      : kind === 'fii'
-        ? BRAPI_ROUTES.FII_DIVIDENDS
-        : BRAPI_ROUTES.FUNDS_DIVIDENDS;
+  const DIVIDEND_ROUTES: Record<BrapiDividendKind, string> = {
+    stock: BRAPI_ROUTES.STOCKS_DIVIDENDS,
+    fii: BRAPI_ROUTES.FII_DIVIDENDS,
+    fund: BRAPI_ROUTES.FUNDS_DIVIDENDS,
+  };
+  const base = DIVIDEND_ROUTES[kind];
 
   const response = await request(`${base}?${params}`, options.token);
   const body = (await response.json()) as DividendsResponseDto;

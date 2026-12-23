@@ -35,12 +35,12 @@ export function ResponsiveContainer({
     return <View style={[{ width: '100%' }, style]}>{children}</View>;
   }
 
-  const computedMaxWidth =
-    maxWidth !== undefined
-      ? maxWidth
-      : type === 'form'
-      ? formMaxWidth
-      : contentMaxWidth;
+  let computedMaxWidth = contentMaxWidth;
+  if (maxWidth !== undefined) {
+    computedMaxWidth = maxWidth;
+  } else if (type === 'form') {
+    computedMaxWidth = formMaxWidth;
+  }
 
   return (
     <View

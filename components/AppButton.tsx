@@ -60,20 +60,21 @@ export function AppButton({
 
   const isDisabled = disabled || loading;
 
-  const bgColor = isDisabled
-    ? colors.disabled
-    : variant === 'primary'
-      ? colors.primaryGold
-      : variant === 'danger'
-        ? colors.expenseColor
-        : 'transparent';
+  let bgColor: string = 'transparent';
+  if (isDisabled) {
+    bgColor = colors.disabled;
+  } else if (variant === 'primary') {
+    bgColor = colors.primaryGold;
+  } else if (variant === 'danger') {
+    bgColor = colors.expenseColor;
+  }
 
-  const textColor =
-    variant === 'ghost'
-      ? colors.primaryGold
-      : variant === 'danger'
-        ? '#fff'
-        : colors.primaryGoldContrast;
+  let textColor: string = colors.primaryGoldContrast;
+  if (variant === 'ghost') {
+    textColor = colors.primaryGold;
+  } else if (variant === 'danger') {
+    textColor = '#fff';
+  }
 
   const borderStyle =
     variant === 'ghost' ? { borderWidth: 1.5, borderColor: colors.primaryGold } : {};
@@ -115,11 +116,8 @@ export function AppButton({
           </>
         ) : (
           <>
-            {symbolIcon ? (
-              <MaterialSymbol name={symbolIcon} size={16} color={textColor} />
-            ) : icon ? (
-              <Feather name={icon} size={18} color={textColor} />
-            ) : null}
+            {symbolIcon && <MaterialSymbol name={symbolIcon} size={16} color={textColor} />}
+            {!symbolIcon && icon && <Feather name={icon} size={18} color={textColor} />}
             <Text
               style={{
                 color: textColor,

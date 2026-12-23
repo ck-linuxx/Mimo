@@ -104,6 +104,8 @@ export function MatchCandidatesModal({
     );
   };
 
+  const tabletMaxWidth = isNotebookMode ? 640 : 540;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View
@@ -118,7 +120,7 @@ export function MatchCandidatesModal({
           className={isTablet ? 'max-h-[85%] w-full rounded-3xl p-5' : 'max-h-[82%] rounded-t-3xl p-5'}
           style={{
             backgroundColor: colors.cardBackground,
-            maxWidth: isTablet ? (isNotebookMode ? 640 : 540) : undefined,
+            maxWidth: isTablet ? tabletMaxWidth : undefined,
             borderWidth: isTablet ? 1 : 0,
             borderColor: colors.borderColor,
           }}>

@@ -168,18 +168,22 @@ export default function GoalsManageScreen() {
         ))}
       </View>
 
-      {loading ? (
+      {loading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : error ? (
+      )}
+
+      {!loading && error && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text className="text-lg text-center mt-4" style={{ color: colors.textSecondary }}>
             {error}
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!loading && !error && (
         <FlatList
           data={data}
           keyExtractor={(item) => item.id}

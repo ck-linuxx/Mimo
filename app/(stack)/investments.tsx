@@ -107,7 +107,7 @@ export default function InvestmentsScreen() {
             />
           ) : undefined
         }>
-        {!configured ? (
+        {!configured && (
           <View className="items-center gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-light-icon-background dark:bg-dark-icon-background">
               <MaterialSymbol name="link" size={18} color={colors.primaryGold} />
@@ -128,7 +128,9 @@ export default function InvestmentsScreen() {
               />
             </View>
           </View>
-        ) : loading ? (
+        )}
+
+        {configured && loading && (
           <View className="gap-6">
             <View className="gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
               <Skeleton width="35%" height={14} borderRadius={6} />
@@ -149,7 +151,9 @@ export default function InvestmentsScreen() {
               ))}
             </View>
           </View>
-        ) : error ? (
+        )}
+
+        {configured && !loading && error && (
           <View className="items-center gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-light-expense-color/15 dark:bg-dark-expense-color/15">
               <MaterialSymbol name="error" size={18} color={colors.expenseColor} />
@@ -166,7 +170,9 @@ export default function InvestmentsScreen() {
               <AppButton pill label="Tentar novamente" onPress={() => void refetch()} />
             </View>
           </View>
-        ) : investments.length === 0 ? (
+        )}
+
+        {configured && !loading && !error && investments.length === 0 && (
           <View className="items-center gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-light-icon-background dark:bg-dark-icon-background">
               <MaterialSymbol name="trending_up" size={18} color={colors.textSecondary} />
@@ -180,7 +186,9 @@ export default function InvestmentsScreen() {
               </Text>
             </View>
           </View>
-        ) : (
+        )}
+
+        {configured && !loading && !error && investments.length > 0 && (
           <>
             <InvestmentSummaryCard summary={summary} hidden={hidden} />
 

@@ -197,11 +197,13 @@ export default function PaymentMethodSelectScreen() {
         </View>
       </View>
 
-      {isLoading ? (
+      {isLoading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : showCardTab ? (
+      )}
+
+      {!isLoading && showCardTab && (
         <FlatList<Card>
           data={filteredCards}
           keyExtractor={(item) => item.id}
@@ -259,7 +261,9 @@ export default function PaymentMethodSelectScreen() {
             </View>
           }
         />
-      ) : (
+      )}
+
+      {!isLoading && !showCardTab && (
         <FlatList<Account>
           data={filteredAccounts}
           keyExtractor={(item) => item.id}

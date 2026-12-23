@@ -46,9 +46,17 @@ export function useBreakpoint(): BreakpointInfo {
   const isNotebookMode = isTablet && isLandscape;
   const deviceType: DeviceType = isTablet ? 'tablet' : 'phone';
 
-  const columns = isPhone ? 1 : isNotebookMode ? 3 : 2;
+  let columns = 2;
+  if (isPhone) {
+    columns = 1;
+  } else if (isNotebookMode) {
+    columns = 3;
+  }
 
-  const contentMaxWidth = isPhone ? undefined : isLandscape ? 1200 : 840;
+  let contentMaxWidth: number | undefined;
+  if (!isPhone) {
+    contentMaxWidth = isLandscape ? 1200 : 840;
+  }
   const formMaxWidth = isPhone ? undefined : 640;
 
   const select = <T,>(options: ResponsiveSelectOptions<T>): T => {

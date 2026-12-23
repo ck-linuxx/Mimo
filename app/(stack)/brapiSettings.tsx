@@ -50,12 +50,10 @@ export default function BrapiSettingsScreen() {
       await saveAndTest();
       showSuccess('brapi conectada!', 'Token validado e salvo com segurança neste dispositivo.');
     } catch (e) {
-      const msg =
-        e instanceof BrapiError
-          ? e.message
-          : e instanceof Error
-            ? e.message
-            : 'Não foi possível validar o token.';
+      let msg = 'Não foi possível validar o token.';
+      if (e instanceof BrapiError || e instanceof Error) {
+        msg = e.message;
+      }
       showError('Falha ao conectar com a brapi', msg);
     } finally {
       setSaving(false);
@@ -78,6 +76,13 @@ export default function BrapiSettingsScreen() {
   const handleOpenDashboard = useCallback(() => {
     void Linking.openURL(BRAPI_DASHBOARD_URL);
   }, []);
+
+  let statusText = 'Não configurado';
+  if (loading) {
+    statusText = 'Verificando...';
+  } else if (configured) {
+    statusText = 'Token configurado';
+  }
 
   return (
     <ScreenWrapper maxWidth={448}>
@@ -102,7 +107,7 @@ export default function BrapiSettingsScreen() {
               }
             />
             <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
-              {loading ? 'Verificando...' : configured ? 'Token configurado' : 'Não configurado'}
+              {statusText}
             </Text>
           </View>
           <MaterialSymbol name="shield" size={18} color={colors.textSecondary} />

@@ -253,18 +253,22 @@ export default function AccountDetailScreen() {
         />
       </View>
 
-      {isLoadingInitial ? (
+      {isLoadingInitial && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : !account ? (
+      )}
+
+      {!isLoadingInitial && !account && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text className="text-base text-center mt-4" style={{ color: colors.textSecondary }}>
             Conta não encontrada.
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!isLoadingInitial && account && (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 32 }}>
