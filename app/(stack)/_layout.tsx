@@ -36,7 +36,6 @@ export default function StackGroupLayout() {
       <Stack.Screen name="brapiSettings" />
       <Stack.Screen name="investments" />
       <Stack.Screen name="investmentDetail" />
-      <Stack.Screen name="investmentsReport" />
       <Stack.Screen name="transactionsCalendar" />
     </Stack>
   );

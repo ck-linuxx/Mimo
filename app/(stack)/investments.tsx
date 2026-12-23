@@ -15,6 +15,10 @@ import {
   type InvestmentFilter,
 } from 'components/investments/InvestmentFilterChips';
 import { InvestmentAssetCard } from 'components/investments/InvestmentAssetCard';
+import { DonutChart, type DonutChartDataItem } from 'components/charts/DonutChart';
+import { formatCurrency } from 'utils/formatCurrency';
+import { mask } from 'utils/investments/format';
+import type { InvestmentClass } from 'utils/investments/investments';
 
 const REFRESH_THROTTLE_MS = 10_000;
 
@@ -49,6 +53,31 @@ export default function InvestmentsScreen() {
   }, [filter, investments]);
 
   const countText = filtered.length === 1 ? '1 ativo' : `${filtered.length} ativos`;
+
+  const classColors: Record<InvestmentClass, string> = useMemo(
+    () => ({
+      fixed_income: colors.primaryGold,
+      fii: colors.incomeColor,
+      stock: colors.secondaryGold,
+      etf: colors.textSecondary,
+      fund: colors.expenseColor,
+      other: colors.disabled,
+    }),
+    [colors]
+  );
+
+  const donutData: DonutChartDataItem[] = useMemo(
+    () =>
+      summary.allocation.map((slice) => ({
+        name: slice.label,
+        value: Number(slice.value.toFixed(2)),
+        color: classColors[slice.cls],
+      })),
+    [classColors, summary.allocation]
+  );
+
+  const classesLabel =
+    summary.allocation.length === 1 ? '1 classe' : `${summary.allocation.length} classes`;
 
   return (
     <ScreenWrapper maxWidth={448}>
@@ -153,18 +182,59 @@ export default function InvestmentsScreen() {
           </View>
         ) : (
           <>
-            <InvestmentSummaryCard
-              summary={summary}
-              hidden={hidden}
-              onPressReports={() => router.push('/investmentsReport')}
-            />
+            <InvestmentSummaryCard summary={summary} hidden={hidden} />
+
+            <View className="gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
+                  Alocação por classe
+                </Text>
+                <Text className="text-label-sm font-medium tabular-nums text-light-text-secondary dark:text-dark-text-secondary">
+                  {classesLabel}
+                </Text>
+              </View>
+
+              <DonutChart
+                data={donutData}
+                height={190}
+                innerRadius="55%"
+                outerRadius="80%"
+                showLegend={false}
+                emptyText="Sem ativos na carteira"
+              />
+              <View className="gap-2 pt-1">
+                {summary.allocation.map((slice) => (
+                  <View key={slice.cls} className="flex-row items-center justify-between gap-2">
+                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                      <View
+                        style={{ backgroundColor: classColors[slice.cls] }}
+                        className="h-2.5 w-2.5 rounded-full"
+                      />
+                      <Text
+                        numberOfLines={1}
+                        className="text-xs leading-4 text-light-text-primary dark:text-dark-text-primary">
+                        {slice.label}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-label-sm font-medium tabular-nums text-light-text-secondary dark:text-dark-text-secondary">
+                        {mask(formatCurrency(slice.value), hidden)}
+                      </Text>
+                      <Text className="text-body-sm font-semibold tabular-nums text-light-text-primary dark:text-dark-text-primary">
+                        {Math.round(slice.percent)}%
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
 
             <View className="gap-3">
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
                   Meus ativos
                 </Text>
-                <Text className="text-label-sm font-medium text-light-text-secondary tabular-nums dark:text-dark-text-secondary">
+                <Text className="text-label-sm font-medium tabular-nums text-light-text-secondary dark:text-dark-text-secondary">
                   {countText}
                 </Text>
               </View>
