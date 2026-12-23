@@ -66,19 +66,14 @@ export function InvestmentsHomeCard() {
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="text-title-md font-semibold text-light-text-primary tabular-nums dark:text-dark-text-primary">
+                  className="text-title-md font-semibold tabular-nums text-light-text-primary dark:text-dark-text-primary">
                   {mask(formatCurrency(summary.total), hidden)}
                 </Text>
               </>
             ) : (
-              <>
-                <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
-                  Conectar investimentos
-                </Text>
-                <Text className="text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
-                  Configure a Pluggy em Integrações
-                </Text>
-              </>
+              <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
+                Conectar investimentos
+              </Text>
             )}
           </View>
         </View>

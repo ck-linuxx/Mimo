@@ -1,5 +1,4 @@
 import type { PluggyInvestmentDto } from 'services/pluggy/types';
-import type { BrapiDividend, BrapiDividendKind, BrapiHistoryPoint } from 'services/brapi/types';
 
 export type InvestmentClass = 'fixed_income' | 'fii' | 'stock' | 'etf' | 'fund' | 'other';
 export type InvestmentCategory = 'renda-fixa' | 'variavel';
@@ -176,138 +175,24 @@ export function topPositions(investments: Investment[], limit = 5) {
     .map((i) => ({ investment: i, percent: total > 0 ? (i.balance / total) * 100 : 0 }));
 }
 
-/** brapi dividends endpoint type based on the asset class (null = no data). */
-export function dividendKindOf(cls: InvestmentClass): BrapiDividendKind | null {
-  if (cls === 'stock') return 'stock';
-  if (cls === 'fii') return 'fii';
-  if (cls === 'etf') return 'fund';
-  return null;
-}
+const BDR_SUFFIX_RE = /(32|33|34|35|39)$/;
 
-/** YYYY-MM-DD from `months` months ago (starting from `now`). */
-export function monthsAgoIso(months: number, now = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth() - months, now.getDate());
-  return d.toISOString().slice(0, 10);
-}
+/** Builds the Investidor10 asset page URL for variable-income assets, or null if unsupported. */
+export function buildInvestidor10Url(cls: InvestmentClass, ticker: string | null): string | null {
+  if (!ticker) return null;
+  const normalized = ticker.trim().toLowerCase();
+  if (!normalized) return null;
 
-export interface ReceivedDividend {
-  dividend: BrapiDividend;
-  /** Estimated received amount = dividend per share × current shares. */
-  amount: number;
-}
-
-/** Already paid dividends (paymentDate ≤ today) × share quantity. */
-export function receivedDividends(
-  dividends: BrapiDividend[],
-  quantity: number | null,
-  now = new Date()
-): ReceivedDividend[] {
-  if (!quantity || quantity <= 0) return [];
-  const limit = now.getTime();
-  return dividends
-    .filter((d) => d.paymentDate && new Date(d.paymentDate).getTime() <= limit)
-    .map((d) => ({ dividend: d, amount: d.ratePerShare * quantity }));
-}
-
-const MONTHS_PT = [
-  'Jan',
-  'Fev',
-  'Mar',
-  'Abr',
-  'Mai',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Set',
-  'Out',
-  'Nov',
-  'Dez',
-];
-
-export interface MonthTotal {
-  key: string;
-  label: string;
-  value: number;
-}
-
-/** Monthly sum (the last `months` months ending on the month of `now`), including empty months. */
-export function groupByMonth(
-  items: { date: string | null; amount: number }[],
-  months: number,
-  now = new Date()
-): MonthTotal[] {
-  const buckets: MonthTotal[] = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    buckets.push({
-      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      label: MONTHS_PT[d.getMonth()],
-      value: 0,
-    });
+  switch (cls) {
+    case 'fii':
+      return `https://investidor10.com.br/fiis/${normalized}/`;
+    case 'etf':
+      return `https://investidor10.com.br/etfs/${normalized}/`;
+    case 'stock':
+      return BDR_SUFFIX_RE.test(normalized)
+        ? `https://investidor10.com.br/bdrs/${normalized}/`
+        : `https://investidor10.com.br/acoes/${normalized}/`;
+    default:
+      return null;
   }
-  for (const item of items) {
-    if (!item.date) continue;
-    const d = new Date(item.date);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const bucket = buckets.find((b) => b.key === key);
-    if (bucket) bucket.value += item.amount;
-  }
-  return buckets;
-}
-
-/** Percentage change between the first and last point of the series (null if < 2 points). */
-export function seriesChangePercent(points: { value: number }[]): number | null {
-  if (points.length < 2 || points[0].value <= 0) return null;
-  return ((points[points.length - 1].value - points[0].value) / points[0].value) * 100;
-}
-
-/** Dividend yield (%) = sum of dividends per share ÷ current quote. */
-export function dividendYieldPercent(
-  dividends: BrapiDividend[],
-  price: number | null
-): number | null {
-  if (!price || price <= 0 || dividends.length === 0) return null;
-  const sum = dividends.reduce((a, d) => a + d.ratePerShare, 0);
-  return (sum / price) * 100;
-}
-
-/**
- * Estimated net worth evolution: for each date in the weekly series, sums
- * `close × current quantity` of assets with history, plus the constant balance of the others.
- * The last point is replaced by the actual net worth.
- */
-export function estimateEvolution(
-  histories: { investment: Investment; points: BrapiHistoryPoint[] }[],
-  allInvestments: Investment[],
-  realTotal: number
-): { date: number; value: number }[] {
-  const withHistory = histories.filter(
-    (h) => h.points.length > 0 && (h.investment.quantity ?? 0) > 0
-  );
-  if (withHistory.length === 0) return [];
-  const coveredIds = new Set(withHistory.map((h) => h.investment.id));
-  const constant = allInvestments
-    .filter((i) => !coveredIds.has(i.id))
-    .reduce((a, i) => a + i.balance, 0);
-
-  const dates = Array.from(new Set(withHistory.flatMap((h) => h.points.map((p) => p.date)))).sort(
-    (a, b) => a - b
-  );
-
-  const series = dates.map((date) => {
-    let sum = constant;
-    for (const h of withHistory) {
-      let close: number | null = null;
-      for (const p of h.points) {
-        if (p.date <= date) close = p.close;
-        else break;
-      }
-      close ??= h.points[0].close;
-      sum += close * (h.investment.quantity ?? 0);
-    }
-    return { date, value: sum };
-  });
-  if (series.length > 0)
-    series[series.length - 1] = { ...series[series.length - 1], value: realTotal };
-  return series;
 }

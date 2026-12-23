@@ -9,7 +9,6 @@ import { MaterialSymbol, type MaterialSymbolName } from 'components/MaterialSymb
 interface IntegrationCardProps {
   icon: MaterialSymbolName;
   title: string;
-  subtitle: string;
   configured: boolean;
   accentColor: string;
   badgeCount?: number;
@@ -19,7 +18,6 @@ interface IntegrationCardProps {
 export function IntegrationCard({
   icon,
   title,
-  subtitle,
   configured,
   accentColor,
   badgeCount = 0,
@@ -54,7 +52,7 @@ export function IntegrationCard({
             style={{ backgroundColor: accentColor + '20' }}>
             <MaterialSymbol name={icon} size={24} color={accentColor} />
           </View>
-          <View className="min-w-0 flex-1 gap-1">
+          <View className="min-w-0 flex-1">
             <View className="flex-row flex-wrap items-center gap-2">
               <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
                 {title}
@@ -65,9 +63,6 @@ export function IntegrationCard({
                 </Text>
               </View>
             </View>
-            <Text className="text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
-              {subtitle}
-            </Text>
           </View>
         </View>
 

@@ -65,7 +65,7 @@ export default function BrapiSettingsScreen() {
   const handleRemove = useCallback(() => {
     showDestructive(
       'Remover token da brapi?',
-      'O token será apagado deste dispositivo. As telas de detalhe e relatórios ficarão sem dados de mercado até um novo token ser configurado.',
+      'O token será apagado deste dispositivo. Os detalhes dos investimentos passarão a exibir apenas a cotação informada pela Pluggy até que um novo token seja configurado.',
       async () => {
         await remove();
         showSuccess('Token removido', 'Integração com a brapi desconectada.');
@@ -154,15 +154,27 @@ export default function BrapiSettingsScreen() {
           <View className="flex-row items-center gap-2">
             <MaterialSymbol name="info" size={18} color={colors.primaryGold} />
             <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
+              Para que a brapi é usada
+            </Text>
+          </View>
+
+          <Text className="text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
+            A brapi é usada apenas para exibir a cotação atual nos detalhes de cada investimento. Se
+            preferir não utilizá-la, o app usará o valor informado pela Pluggy.
+          </Text>
+        </View>
+
+        <View className="gap-3 rounded-2xl border border-light-border-color bg-light-card-background p-4 dark:border-dark-border-color dark:bg-dark-card-background">
+          <View className="flex-row items-center gap-2">
+            <MaterialSymbol name="info" size={18} color={colors.primaryGold} />
+            <Text className="text-sm font-semibold leading-5 text-light-text-primary dark:text-dark-text-primary">
               Sobre os limites da brapi
             </Text>
           </View>
 
           <Text className="text-xs leading-4 text-light-text-secondary dark:text-dark-text-secondary">
-            • Plano Gratuito: 1.000 requisições/mês, 1 ativo por chamada e histórico de até 3 meses.
-            {'\n'}• Proventos de FIIs e fundos podem exigir o plano Pro.
-            {'\n'}• O app mantém cache local (15 min para cotações e 24 h para histórico/proventos)
-            para economizar sua cota.
+            • Plano Gratuito: 1.000 requisições/mês e 1 ativo por chamada.
+            {'\n'}• O app mantém cache local de 15 min para cotações para economizar sua cota.
           </Text>
 
           <Animated.View style={linkAnimStyle}>

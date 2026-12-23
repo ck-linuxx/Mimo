@@ -46,7 +46,6 @@ export default function IntegrationsScreen() {
         <IntegrationCard
           icon="sync"
           title="Pluggy"
-          subtitle="Open Finance: transações bancárias e carteira de investimentos"
           configured={pluggyConfigured}
           accentColor={colors.primaryGold}
           badgeCount={pendingCount}
@@ -56,7 +55,6 @@ export default function IntegrationsScreen() {
         <IntegrationCard
           icon="trending_up"
           title="brapi"
-          subtitle="Cotações, histórico de 3 meses e proventos da B3"
           configured={brapiConfigured}
           accentColor={colors.incomeColor}
           onPress={() => router.push('/brapiSettings')}

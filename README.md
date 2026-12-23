@@ -14,12 +14,12 @@
   - **Conciliação Inteligente (Matching):** Detecta lançamentos manuais compatíveis por valor, tipo e proximidade de data para vinculação sem perda de categoria, notas ou comprovantes.
   - **Mapeamento Automático de Bancos:** Sugere automaticamente o ícone, a cor e o nome da instituição ao vincular uma nova conta ou cartão da Pluggy.
   - **Sincronização em Segundo Plano e Notificações:** Busca novos lançamentos ao abrir o app, recuperar conexão ou via *background task*, notificando sobre novos itens pendentes.
-- **Investimentos (Pluggy + brapi.dev):** Nova carteira de investimentos somente leitura, acessível pela Home (card de patrimônio) e pela tela `/investments`.
+- **Investimentos (Pluggy + brapi.dev + Investidor10):** Carteira de investimentos somente leitura, acessível pela Home (card de patrimônio) e pela tela `/investments`.
   - **Resumo e alocação:** Patrimônio total, rendimento (quando informado pela Pluggy) e barra de alocação Renda Fixa vs. Renda Variável, com filtros (`Todos`, `Renda Fixa`, `FIIs & Ações`).
-  - **Detalhe por ativo:** Quantidade, saldo, preço médio, lucro/prejuízo, cotação atual e proventos (DY 12M).
+  - **Detalhe por ativo:** Posição atual (quantidade, saldo, preço médio, lucro/prejuízo e cotação atual) e visualização incorporada dos detalhes do ativo no **Investidor10** (`WebView` no mobile / `iframe` na Web para FIIs, ações, BDRs e ETFs, com botão para abrir no navegador).
   - **Relatórios:** Evolução estimada (3 meses) e gráfico de proventos mensais recebidos.
   - **Modo privacidade:** Botão para ocultar todos os valores.
-  - **Token brapi opcional:** Configurado em **Integrações → brapi**; sem token, o app exibe um aviso e usa apenas os dados da Pluggy.
+  - **Token brapi opcional:** Configurado em **Integrações → brapi**; sem token, o app usa apenas os dados da Pluggy.
 - **Metas Financeiras:** Acompanhamento de objetivos com progresso visual, aportes e resgates integrados às transações.
 - **Relatórios e Gráficos Interativos:** Visão consolidada de receitas vs. despesas, gastos por categoria, conta e cartão, assinaturas ativas e provisão futura.
 - **Backup e Importação:** Exportação/importação de banco SQLite (`.db`), JSON e extratos OFX/CSV.
@@ -34,7 +34,7 @@
 - **Banco de Dados Local:** `expo-sqlite` + [Drizzle ORM](https://orm.drizzle.team) (`drizzle-kit` para migrations)
 - **Gerenciamento de Estado Assíncrono & Formulários:** `@tanstack/react-query`, `@tanstack/react-form` + `zod`
 - **Estilização & Animações:** [NativeWind](https://www.nativewind.dev) (Tailwind CSS) + `react-native-reanimated`
-- **Gráficos:** `@wuba/react-native-echarts` + `react-native-svg`
+- **Gráficos e Web:** `@wuba/react-native-echarts`, `react-native-svg` e `react-native-webview`
 - **Segurança:** `expo-secure-store` (credenciais de API criptografadas no chaveiro nativo) + `expo-local-authentication`
 - **Gerenciador de Pacotes:** [Bun](https://bun.sh)
 
@@ -92,7 +92,7 @@ bun run db:check
 
 ## 📈 Aba de Investimentos
 
-A carteira combina duas fontes: a **Pluggy** (posições do usuário) e a **brapi.dev** (dados de mercado). Nada é gravado no SQLite — os dados ficam em cache no React Query.
+A carteira combina a **Pluggy** (posições do usuário), a **brapi.dev** (cotações e proventos) e o **Investidor10** (página incorporada de detalhes do ativo na tela `/investmentDetail`). Nada é gravado no SQLite — os dados de API ficam em cache no React Query.
 
 ### Origem dos dados
 
@@ -100,7 +100,8 @@ A carteira combina duas fontes: a **Pluggy** (posições do usuário) e a **brap
 flowchart LR
     subgraph Fontes
         P[("Pluggy API<br/>/investments")]
-        B[("brapi.dev<br/>cotações, histórico, proventos")]
+        B[("brapi.dev<br/>cotações, proventos")]
+        I10[("Investidor10<br/>página do ativo")]
     end
     subgraph Services
         PI["services/pluggy/investments.ts<br/>(todos os Items, só ACTIVE, dedup por id)"]
@@ -111,7 +112,7 @@ flowchart LR
         H2[useBrapiAsset]
         H3[useInvestmentsReport]
     end
-    U["utils/investments<br/>(classifica, calcula lucro, DY, evolução)"]
+    U["utils/investments<br/>(classifica, calcula lucro, DY, URL Investidor10)"]
     UI["Telas: Home card, /investments,<br/>/investmentDetail, /investmentsReport"]
     SS[("expo-secure-store<br/>Pluggy keys + brapi.token")]
 
@@ -124,6 +125,7 @@ flowchart LR
     H2 --> U
     H3 --> U
     U --> UI
+    I10 --> UI
 ```
 
 ### Fluxo de carregamento
@@ -146,7 +148,7 @@ sequenceDiagram
         Screen->>Utils: Recalcula saldo, lucro e preço médio
     else no_token / forbidden / rate_limit
         Brapi-->>Screen: BrapiError
-        Screen-->>User: BrapiStatusBanner (usa só dados da Pluggy)
+        Screen-->>User: Usa só dados da Pluggy
     end
     Utils-->>Screen: Resumo, alocação e lista de ativos
     Screen-->>User: Cards, filtros e barra de alocação
@@ -163,7 +165,7 @@ flowchart TD
     C --> E["getDividendsAuto<br/>(ação / FII / fundo)"]
     D --> F["estimateEvolution<br/>(quantidade x preço histórico)"]
     E --> G["receivedDividends + groupByMonth"]
-    F --> H[AreaChart: evolução 3M]
+    F --> H[Evolução estimada 3M]
     G --> I[DividendsBarChart: proventos mensais]
 ```
 

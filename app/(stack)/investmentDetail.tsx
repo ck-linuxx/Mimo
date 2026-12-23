@@ -6,7 +6,7 @@ import { usePrivacyMode } from 'hooks/usePrivacyMode';
 import { ScreenWrapper } from 'components/ScreenWrapper';
 import { Skeleton } from 'components/Skeleton';
 import { InvestmentHeader } from 'components/investments/InvestmentHeader';
-import { InvestmentHistoryCard } from 'components/investments/InvestmentHistoryCard';
+import { InvestmentInvestidor10Card } from 'components/investments/InvestmentInvestidor10Card';
 import { InvestmentPositionCard } from 'components/investments/InvestmentPositionCard';
 
 export default function InvestmentDetailScreen() {
@@ -46,7 +46,7 @@ export default function InvestmentDetailScreen() {
     return (
       <>
         <InvestmentPositionCard investment={investment} hidden={hidden} />
-        <InvestmentHistoryCard ticker={investment.ticker} hidden={hidden} />
+        <InvestmentInvestidor10Card cls={investment.cls} ticker={investment.ticker} />
       </>
     );
   };
