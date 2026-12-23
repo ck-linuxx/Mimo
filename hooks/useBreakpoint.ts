@@ -39,7 +39,6 @@ export function useBreakpoint(): BreakpointInfo {
 
   const isLandscape = width > height;
   const isPortrait = !isLandscape;
-  // A tablet is defined either by the standard smallest-width (sw >= 600dp) or current width >= 600dp
   const smallestDimension = Math.min(width, height);
   const isTablet = smallestDimension >= BREAKPOINTS.TABLET_MIN || width >= BREAKPOINTS.TABLET_MIN;
   const isLargeTablet = smallestDimension >= 768 || width >= BREAKPOINTS.LARGE_TABLET_MIN;
@@ -47,9 +46,17 @@ export function useBreakpoint(): BreakpointInfo {
   const isNotebookMode = isTablet && isLandscape;
   const deviceType: DeviceType = isTablet ? 'tablet' : 'phone';
 
-  const columns = isPhone ? 1 : isNotebookMode ? 3 : 2;
+  let columns = 2;
+  if (isPhone) {
+    columns = 1;
+  } else if (isNotebookMode) {
+    columns = 3;
+  }
 
-  const contentMaxWidth = isPhone ? undefined : isLandscape ? 1200 : 840;
+  let contentMaxWidth: number | undefined;
+  if (!isPhone) {
+    contentMaxWidth = isLandscape ? 1200 : 840;
+  }
   const formMaxWidth = isPhone ? undefined : 640;
 
   const select = <T,>(options: ResponsiveSelectOptions<T>): T => {

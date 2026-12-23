@@ -4,8 +4,6 @@ import { and, or, gte, lte, lt, gt, isNotNull, desc, eq } from 'drizzle-orm';
 import { transactions, categories, transactionGroups, cards } from 'db/schema';
 import type { TransactionWithCategory } from 'types/transactionView';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 export interface CardBillingGroup {
   cardId: string;
   cardName: string;
@@ -13,8 +11,6 @@ export interface CardBillingGroup {
   transactions: TransactionWithCategory[];
   total: number;
 }
-
-// ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useTransactions(year: number, month: number) {
   const [data, setData] = useState<TransactionWithCategory[]>([]);
@@ -29,7 +25,6 @@ export function useTransactions(year: number, month: number) {
       const monthStart = new Date(year, month, 1, 0, 0, 0, 0).getTime();
       const monthEnd = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
 
-      // ── Query 1: listagem mensal por `date` (comportamento original) ──────
       const rows = db
         .select()
         .from(transactions)
@@ -47,7 +42,6 @@ export function useTransactions(year: number, month: number) {
 
       setData(result);
 
-      // ── Query 2: fatura do mês por `dueDate` (apenas cartão, date fora do mês) ──
       const billingRows = db
         .select()
         .from(transactions)
@@ -59,8 +53,6 @@ export function useTransactions(year: number, month: number) {
             isNotNull(transactions.cardId),
             gte(transactions.dueDate, monthStart),
             lte(transactions.dueDate, monthEnd),
-            // Apenas transações cuja data de compra está FORA do mês exibido
-            // (as que estão dentro já aparecem na Query 1)
             or(
               lt(transactions.date, monthStart),
               gt(transactions.date, monthEnd),
@@ -70,7 +62,6 @@ export function useTransactions(year: number, month: number) {
         .orderBy(desc(transactions.date))
         .all();
 
-      // Agrupa por cardId
       const billingMap = new Map<string, CardBillingGroup>();
 
       for (const row of billingRows) {

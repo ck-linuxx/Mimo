@@ -234,7 +234,6 @@ export default function ImportDataScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 720}>
-      {/* Header */}
       <View className="flex-row items-center gap-3 px-5 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text
@@ -245,7 +244,6 @@ export default function ImportDataScreen() {
       </View>
 
       {!isReviewing ? (
-        /* Idle state */
         <View className="flex-1 items-center justify-center px-8">
           <View className="mb-6 h-20 w-20 items-center justify-center rounded-3xl bg-light-primary-gold/20 dark:bg-dark-primary-gold/20">
             <Feather name="download" size={36} color={colors.primaryGold} />
@@ -267,13 +265,11 @@ export default function ImportDataScreen() {
           </TouchableOpacity>
         </View>
       ) : (
-        /* Review state */
         <View className="flex-1">
           <View className="flex-1 px-4">
             <ReviewList items={reviewItems} onEdit={handleEditItem} onDelete={handleDeleteItem} />
           </View>
 
-          {/* Footer button */}
           <View className="absolute bottom-0 left-0 right-0 px-4 pb-6 pt-3 bg-light-background dark:bg-dark-background">
             <TouchableOpacity
               onPress={handleAdvance}
@@ -293,7 +289,6 @@ export default function ImportDataScreen() {
         </View>
       )}
 
-      {/* Modals */}
       <ProgressDialog
         visible={phase === 'parsing'}
         progress={parseProgress}

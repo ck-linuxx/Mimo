@@ -12,10 +12,9 @@ interface UseAccountBalanceResult {
 }
 
 /**
- * Calcula o saldo dinâmico de uma conta no mês atual.
- * Saldo exibido = accounts.balance (saldo inicial) + Σ receitas do mês - Σ despesas do mês
- * Considera apenas transações cuja `date` cai dentro do mês/ano corrente,
- * excluindo as canceladas.
+ * Computes the dynamic balance of an account for the current month.
+ * Displayed balance = accounts.balance (initial balance) + Σ monthly income - Σ monthly expenses
+ * Considers only non-cancelled transactions whose `date` falls within the current month/year.
  */
 export function useAccountBalance(accountId: string | null): UseAccountBalanceResult {
   const [balance, setBalance] = useState<number | null>(null);

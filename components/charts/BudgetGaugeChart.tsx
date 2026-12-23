@@ -10,11 +10,11 @@ import { formatCurrency } from 'utils/formatCurrency';
 echarts.use([SVGRenderer, EGaugeChart]);
 
 export interface BudgetGaugeChartProps {
-  /** Valor já gasto no mês */
+  /** Amount already spent in the month */
   spent: number;
-  /** Receita total do mês (usado como 100%) */
+  /** Total monthly income (used as 100%) */
   income: number;
-  /** Percentual calculado externamente (0–100) */
+  /** Externally calculated percentage (0–100) */
   percent: number;
   height?: number;
 }
@@ -32,8 +32,12 @@ export function BudgetGaugeChart({
   const chartInstanceRef = useRef<ReturnType<typeof echarts.init> | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const gaugeColor =
-    percent >= 90 ? colors.expenseColor : percent >= 70 ? '#f59e0b' : colors.incomeColor;
+  let gaugeColor: string = colors.incomeColor;
+  if (percent >= 90) {
+    gaugeColor = colors.expenseColor;
+  } else if (percent >= 70) {
+    gaugeColor = '#f59e0b';
+  }
 
   const buildOption = useCallback(
     () => ({
@@ -122,15 +126,18 @@ export function BudgetGaugeChart({
     };
   }, []);
 
-  const statusLabel =
-    percent >= 90 ? 'Alerta: orçamento crítico!' : percent >= 70 ? 'Atenção' : 'Saudável';
+  let statusLabel = 'Saudável';
+  if (percent >= 90) {
+    statusLabel = 'Alerta: orçamento crítico!';
+  } else if (percent >= 70) {
+    statusLabel = 'Atenção';
+  }
 
   return (
     <View
       className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-4"
       style={{ borderWidth: 1, borderColor: colors.borderColor, paddingBottom: 20 }}
     >
-      {/* SvgChart sempre montado — evita dispose/reinit ao trocar loading/mês */}
       <View
         style={{ height }}
         onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}

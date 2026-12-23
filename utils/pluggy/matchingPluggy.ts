@@ -12,7 +12,7 @@ import {
 export interface MatchCandidate {
   transaction: Transaction;
   categoryName: string | null;
-  /** Menor = melhor correspondência (0..100). */
+  /** Lower = better match (0..100). */
   score: number;
   dayDiff: number;
 }
@@ -30,7 +30,7 @@ function normalizeText(s: string): string {
     .trim();
 }
 
-/** Similaridade simples por tokens em comum (0..1). */
+/** Simple similarity by common tokens (0..1). */
 export function descriptionSimilarity(a: string, b: string): number {
   const tokensA = new Set(normalizeText(a).split(' ').filter((t) => t.length >= 3));
   const tokensB = new Set(normalizeText(b).split(' ').filter((t) => t.length >= 3));
@@ -48,13 +48,13 @@ export interface MatchContext {
 }
 
 /**
- * Busca transações principais (`transactions`) que podem corresponder a um item do staging:
- * - Ainda sem `externalId` (não vinculadas a outra transação do banco)
- * - Não canceladas
- * - Mesmo `type` (income/expense)
- * - Valor igual (tolerância de R$ 0,02)
- * - Data dentro de ±3 dias
- * - Mesma conta/cartão quando a conta bancária já está mapeada
+ * Searches main transactions (`transactions`) that may match a staging item:
+ * - No `externalId` yet (not linked to another bank transaction)
+ * - Not canceled
+ * - Same `type` (income/expense)
+ * - Equal amount (tolerance of R$ 0.02)
+ * - Date within ±3 days
+ * - Same account/card when the bank account is already mapped
  */
 export function findMatchCandidates(
   staging: PluggyTransaction,
@@ -106,7 +106,6 @@ export function findMatchCandidates(
   for (const tx of rows) {
     if (Math.abs(tx.amount - staging.amount) > 0.02) continue;
 
-    // Se a conta do banco está mapeada, prioriza/filtra pela mesma conta ou cartão
     if (account?.type === 'CREDIT' && account.localCardId && tx.cardId && tx.cardId !== account.localCardId) {
       continue;
     }
@@ -136,7 +135,7 @@ export function findMatchCandidates(
 }
 
 /**
- * Busca manual de transações existentes (sem `externalId`) para o modal de vínculo.
+ * Manual search of existing transactions (without `externalId`) for the link modal.
  */
 export function searchManualLinkTargets(
   staging: PluggyTransaction,

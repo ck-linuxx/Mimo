@@ -9,23 +9,21 @@ import { Feather } from '@expo/vector-icons';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface ActionButtonProps {
   icon: React.ComponentProps<typeof Feather>['name'];
   onPress: () => void;
   disabled?: boolean;
-  /** Tamanho do ícone interno. Default: 22 */
+  /** Inner icon size. Default: 22 */
   iconSize?: number;
+  accessibilityLabel?: string;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function ActionButton({
   icon,
   onPress,
   disabled = false,
   iconSize = 22,
+  accessibilityLabel,
 }: ActionButtonProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -51,6 +49,8 @@ export function ActionButton({
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         disabled={disabled}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="button"
         style={{
           width: 40,
           height: 40,

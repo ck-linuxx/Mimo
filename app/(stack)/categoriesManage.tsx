@@ -30,8 +30,6 @@ import { CategoryTypeEnum, TransactionTypeEnum } from 'types';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { Category } from 'types';
 
-// ─── CategoryItem ─────────────────────────────────────────────────────────────
-
 type Colors = typeof darkColors | typeof lightColors;
 
 interface CategoryItemProps {
@@ -55,12 +53,12 @@ function CategoryItem({ item, onDelete, colors }: CategoryItemProps) {
   }, [scale]);
 
   const accentColor = item.color ?? colors.primaryGold;
-  const typeLabel =
-    item.type === CategoryTypeEnum.Income
-      ? 'Receita'
-      : item.type === CategoryTypeEnum.Expense
-        ? 'Despesa'
-        : 'Ambos';
+  let typeLabel = 'Ambos';
+  if (item.type === CategoryTypeEnum.Income) {
+    typeLabel = 'Receita';
+  } else if (item.type === CategoryTypeEnum.Expense) {
+    typeLabel = 'Despesa';
+  }
 
   return (
     <Animated.View entering={FadeIn} exiting={FadeOut} style={animStyle}>
@@ -107,8 +105,6 @@ function CategoryItem({ item, onDelete, colors }: CategoryItemProps) {
   );
 }
 
-// ─── TabPill ──────────────────────────────────────────────────────────────────
-
 interface TabPillProps {
   label: string;
   isActive: boolean;
@@ -154,8 +150,6 @@ function TabPill({ label, isActive, onPress, colors }: TabPillProps) {
   );
 }
 
-// ─── Screen ───────────────────────────────────────────────────────────────────
-
 type ActiveTab = 'expense' | 'income';
 
 export default function CategoriesManageScreen() {
@@ -171,7 +165,6 @@ export default function CategoriesManageScreen() {
   const { data, loading, error, refetch } = useCategories(transactionType);
   const { alertConfig, visible, hideAlert, showDestructive, showError } = useCustomAlert();
 
-  // Filter out "both" categories when showing income-only or expense-only tab
   const filtered = data.filter((c) =>
     activeTab === 'expense'
       ? c.type === CategoryTypeEnum.Expense || c.type === CategoryTypeEnum.Both
@@ -185,7 +178,6 @@ export default function CategoriesManageScreen() {
         `Deseja excluir a categoria "${category.name}"? Esta ação não pode ser desfeita.`,
         async () => {
           try {
-            // Guard: check for linked transactions
             const linked = db
               .select({ count: count() })
               .from(transactions)
@@ -217,7 +209,6 @@ export default function CategoriesManageScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 720}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -226,7 +217,6 @@ export default function CategoriesManageScreen() {
         <ActionButton icon="plus" onPress={() => router.push('/categoryCreate')} />
       </View>
 
-      {/* Tabs */}
       <View className="flex-row gap-2 px-5 pb-4">
         <TabPill
           label="Despesas"
@@ -242,11 +232,13 @@ export default function CategoriesManageScreen() {
         />
       </View>
 
-      {loading ? (
+      {loading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : error ? (
+      )}
+
+      {!loading && error && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text
@@ -255,7 +247,9 @@ export default function CategoriesManageScreen() {
             {error}
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!loading && !error && (
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}

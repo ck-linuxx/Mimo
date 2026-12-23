@@ -1,4 +1,3 @@
-// Gerado a partir da BrasilAPI (https://brasilapi.com.br/api/banks/v1). Apenas: name, code, fullName, logo_url.
 export type Bank = {
   name: string;
   code: number;

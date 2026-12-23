@@ -17,17 +17,17 @@ interface TransactionItemProps {
   transaction: TransactionWithCategory;
   onPress?: () => void;
   /**
-   * - `card`: card com borderRadius, marginBottom e fundo próprio (uso isolado)
-   * - `simple`: fundo plano com borderBottom (uso em lista com separador)
-   * - `flat`: fundo plano sem bordas, sem marginBottom — para uso dentro de
-   *           PaginatedList onde o container cuida dos separadores
+   * - `card`: card with borderRadius, marginBottom, and its own background (standalone use)
+   * - `simple`: flat background with borderBottom (for use in a list with separator)
+   * - `flat`: flat background without borders or marginBottom — for use inside
+   *           PaginatedList where the container handles separators
    */
   variant?: 'card' | 'simple' | 'flat';
   showTime?: boolean;
   onStatusChanged?: () => void;
-  /** Quando true, exibe o modal de comprovante ao marcar como pago. @default true */
+  /** When true, displays the receipt modal when marking as paid. @default true */
   askForReceipt?: boolean;
-  /** Quando presente, exibe chip de fatura (ex: "Fatura: Set/26") abaixo da categoria */
+  /** When present, displays an invoice chip (e.g., "Fatura: Set/26") below the category */
   dueDateLabel?: string;
 }
 
@@ -139,6 +139,37 @@ export function TransactionItem({
     </TouchableOpacity>
   );
 
+  let rowStyle: Record<string, unknown> = {
+    backgroundColor: colors.cardBackground,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderColor,
+  };
+  if (variant === 'card') {
+    rowStyle = {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      padding: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 12,
+    };
+  } else if (variant === 'flat') {
+    rowStyle = {
+      backgroundColor: colors.cardBackground,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+    };
+  }
+
   return (
     <>
       <Swipeable
@@ -149,38 +180,7 @@ export function TransactionItem({
         <TouchableOpacity
           onPress={handleItemPress}
           activeOpacity={0.7}
-          style={
-            variant === 'card'
-              ? {
-                  backgroundColor: colors.cardBackground,
-                  borderRadius: 16,
-                  padding: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 12,
-                }
-              : variant === 'flat'
-              ? {
-                  backgroundColor: colors.cardBackground,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 14,
-                  paddingHorizontal: 16,
-                }
-              : {
-                  backgroundColor: colors.cardBackground,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 16,
-                  paddingHorizontal: 16,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.borderColor,
-                }
-          }>
-          {/* Ícone + Info */}
+          style={rowStyle}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
             <View
               style={{
@@ -251,7 +251,6 @@ export function TransactionItem({
                   ` · ${new Date(transaction.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`}
               </Text>
 
-              {/* Chip de fatura (dueDate em outro mês) */}
               {dueDateLabel && (
                 <View
                   className="bg-light-icon-background dark:bg-dark-icon-background"
@@ -277,8 +276,6 @@ export function TransactionItem({
               )}
             </View>
           </View>
-
-          {/* Valor + Status + Editar */}
 
           <View className="flex flex-row gap-2 items-center">
             <View style={{ alignItems: 'flex-end', gap: 6 }}>

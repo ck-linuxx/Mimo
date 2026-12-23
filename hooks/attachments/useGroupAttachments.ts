@@ -7,8 +7,8 @@ import type { Attachment } from 'types';
 
 
 /**
- * Busca todos os anexos (isReceipt=false) de todas as transações de um grupo.
- * Comprovantes (isReceipt=true) permanecem individuais — use useAttachments() para isso.
+ * Fetches all attachments (isReceipt=false) for all transactions in a group.
+ * Receipts (isReceipt=true) remain individual — use useAttachments() for those.
  */
 export function useGroupAttachments(transactionGroupId?: string | null) {
   const [loading] = useState(false);

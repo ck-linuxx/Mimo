@@ -12,4 +12,9 @@ export const PLUGGY_ROUTES = {
     nextPathOrUrl.startsWith('http')
       ? nextPathOrUrl
       : `${PLUGGY_BASE_URL}/v2/transactions${nextPathOrUrl}`,
+  INVESTMENTS_V2: `${PLUGGY_BASE_URL}/v2/investments`,
+  investmentsV2Next: (nextPathOrUrl: string) =>
+    nextPathOrUrl.startsWith('http')
+      ? nextPathOrUrl
+      : `${PLUGGY_BASE_URL}/v2/investments${nextPathOrUrl}`,
 } as const;

@@ -9,45 +9,38 @@ import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 import { formatCurrency } from 'utils/formatCurrency';
 
-// Registrar extensões uma única vez no módulo
 echarts.use([SVGRenderer, LineChart, GridComponent, LegendComponent, TooltipComponent]);
 
-// ─── Paleta de fallback para séries sem cor definida ─────────────────────────
-
 const SERIES_PALETTE = [
-  '#D4AF37', // gold
-  '#22C55E', // green
-  '#6366f1', // indigo
-  '#f97316', // orange
-  '#06b6d4', // cyan
-  '#ec4899', // pink
+  '#D4AF37',
+  '#22C55E',
+  '#6366f1',
+  '#f97316',
+  '#06b6d4',
+  '#ec4899',
 ] as const;
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface SmoothLineChartSeries {
-  /** Label exibido na legenda e no tooltip */
+  /** Label displayed in the legend and tooltip */
   name: string;
-  /** Array de valores numéricos, um por ponto do eixo X */
+  /** Array of numeric values, one per X-axis point */
   data: number[];
-  /** Cor hexadecimal da linha. Se omitida, usa paleta automática. */
+  /** Line hex color. If omitted, uses the automatic palette. */
   color?: string;
 }
 
 export interface SmoothLineChartProps {
-  /** Uma ou mais séries de dados para plotar */
+  /** One or more data series to plot */
   series: SmoothLineChartSeries[];
-  /** Labels do eixo X (ex: dias do mês '1'..'31') */
+  /** X-axis labels (e.g., days of the month '1'..'31') */
   xAxisLabels: string[];
-  /** Altura do componente em dp. @default 240 */
+  /** Component height in dp. @default 240 */
   height?: number;
-  /** Exibe skeleton/loading. @default false */
+  /** Shows skeleton/loading state. @default false */
   isLoading?: boolean;
-  /** Texto do empty state quando não há dados. */
+  /** Empty state text when there is no data. */
   emptyText?: string;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function SmoothLineChart({
   series,
@@ -63,7 +56,6 @@ export function SmoothLineChart({
   const chartInstanceRef = useRef<ReturnType<typeof echarts.init> | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  // Grid bottom extra quando há legenda (espaço para os labels)
   const LEGEND_BOTTOM_OFFSET = 46;
 
   const buildOption = useCallback(() => {
@@ -84,8 +76,8 @@ export function SmoothLineChart({
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: color + '4D' }, // 30% opacidade
-              { offset: 1, color: color + '00' }, // 0% opacidade
+              { offset: 0, color: color + '4D' },
+              { offset: 1, color: color + '00' },
             ],
           },
         },
@@ -130,7 +122,6 @@ export function SmoothLineChart({
         borderWidth: 1,
         padding: [8, 12],
         textStyle: { color: colors.textPrimary, fontSize: 12 },
-        // SVG renderer não suporta HTML — retornar texto plano com \n
         formatter: (params: any) => {
           const list = Array.isArray(params) ? params : [params];
           const header = `Dia ${list[0]?.name ?? ''}`;
@@ -149,7 +140,6 @@ export function SmoothLineChart({
         axisLabel: {
           color: colors.textSecondary,
           fontSize: 10,
-          // Mostra no máximo 7 labels para evitar sobreposição
           interval: Math.max(0, Math.floor(xAxisLabels.length / 7) - 1),
         },
         splitLine: { show: false },
@@ -176,8 +166,6 @@ export function SmoothLineChart({
     };
   }, [series, xAxisLabels, colors]);
 
-  // Inicializa (uma vez) e atualiza opções sempre que dados/tema/tamanho mudam.
-  // Nunca faz dispose aqui — apenas no unmount via efeito separado.
   useEffect(() => {
     if (!chartRef.current || containerWidth === 0) return;
 
@@ -194,8 +182,6 @@ export function SmoothLineChart({
     chartInstanceRef.current.setOption(buildOption(), { notMerge: true });
   }, [buildOption, containerWidth, height]);
 
-  // Dispose apenas no unmount — evita que o SvgChart receba eventos
-  // com instância já destruída.
   useEffect(() => {
     return () => {
       chartInstanceRef.current?.dispose();
@@ -204,8 +190,6 @@ export function SmoothLineChart({
   }, []);
 
   const isEmpty = series.length === 0 || series.every((s) => s.data.length === 0);
-
-  // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <View

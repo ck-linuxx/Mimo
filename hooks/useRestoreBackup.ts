@@ -27,7 +27,6 @@ export function useRestoreBackup() {
 
     try {
       db.transaction((dbTx) => {
-        // Delete in reverse FK order
         dbTx.delete(attachments).run();
         dbTx.delete(transactions).run();
         dbTx.delete(transactionGroups).run();
@@ -38,7 +37,6 @@ export function useRestoreBackup() {
 
         const { data } = backup;
 
-        // Insert in FK order, in batches
         if (data.categories.length > 0) {
           for (let i = 0; i < data.categories.length; i += BATCH_SIZE) {
             dbTx.insert(categories).values(data.categories.slice(i, i + BATCH_SIZE)).run();
@@ -75,7 +73,6 @@ export function useRestoreBackup() {
           }
         }
 
-        // Attachments: set data: '' because file content is not backed up
         if (data.attachmentsMeta.length > 0) {
           const attachmentRows = data.attachmentsMeta.map((meta) => ({ ...meta, data: '' }));
           for (let i = 0; i < attachmentRows.length; i += BATCH_SIZE) {

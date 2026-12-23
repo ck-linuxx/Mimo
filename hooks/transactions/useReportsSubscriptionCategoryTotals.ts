@@ -20,8 +20,8 @@ interface UseReportsSubscriptionCategoryTotalsResult {
 }
 
 /**
- * Agrega assinaturas ativas do mês por categoria para o DonutChart.
- * Filtra: isSubscription=true, type=expense, status!=cancelled.
+ * Aggregates active monthly subscriptions by category for DonutChart.
+ * Filters: isSubscription=true, type=expense, status!=cancelled.
  */
 export function useReportsSubscriptionCategoryTotals(
   year: number,

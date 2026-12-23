@@ -44,8 +44,8 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 }
 
 /**
- * Envia uma única notificação agregada quando um sync insere novas transações pendentes.
- * Respeita `settings.notificationsEnabled`. Substitui a notificação anterior.
+ * Sends a single aggregated notification when a sync inserts new pending transactions.
+ * Respects `settings.notificationsEnabled`. Replaces the previous notification.
  */
 export async function notifyNewPendingTransactions(newCount: number): Promise<void> {
   if (newCount <= 0) return;
@@ -59,9 +59,7 @@ export async function notifyNewPendingTransactions(newCount: number): Promise<vo
     if (!perm.granted) return;
 
     const title =
-      newCount === 1
-        ? '1 nova transação do banco'
-        : `${newCount} novas transações do banco`;
+      newCount === 1 ? '1 nova transação do banco' : `${newCount} novas transações do banco`;
     const body = 'Toque para revisar, editar ou vincular na Caixa de entrada.';
 
     await Notifications.scheduleNotificationAsync({
@@ -75,7 +73,5 @@ export async function notifyNewPendingTransactions(newCount: number): Promise<vo
       trigger: null,
     });
   } catch {
-    // Falha de notificação nunca interrompe a sincronização
   }
 }
-

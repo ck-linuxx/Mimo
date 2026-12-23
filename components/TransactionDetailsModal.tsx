@@ -150,11 +150,12 @@ export function TransactionDetailsModal({
     return 'Recorrente';
   })();
 
-  const paymentIcon: React.ComponentProps<typeof Feather>['name'] = !hasGroup
-    ? 'check-circle'
-    : isInstallment
-    ? 'credit-card'
-    : 'repeat';
+  let paymentIcon: React.ComponentProps<typeof Feather>['name'] = 'repeat';
+  if (!hasGroup) {
+    paymentIcon = 'check-circle';
+  } else if (isInstallment) {
+    paymentIcon = 'credit-card';
+  }
 
   return (
     <>
@@ -184,7 +185,6 @@ export function TransactionDetailsModal({
                   },
             ]}
           >
-            {/* Hero header */}
             <View
               style={{
                 backgroundColor: typeColor + '15',
@@ -306,7 +306,6 @@ export function TransactionDetailsModal({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
             >
-              {/* Informações */}
               <View
                 style={{
                   backgroundColor: colors.cardBackground,
@@ -477,7 +476,6 @@ export function TransactionDetailsModal({
                 </View>
               </View>
 
-              {/* Comprovante */}
               {isPaid && (
                 <View
                   style={{
@@ -522,11 +520,13 @@ export function TransactionDetailsModal({
                     )}
                   </View>
 
-                  {loadingAttachments ? (
+                  {loadingAttachments && (
                     <View style={{ paddingVertical: 24, alignItems: 'center' }}>
                       <ActivityIndicator size="small" color={colors.primaryGold} />
                     </View>
-                  ) : receipt ? (
+                  )}
+
+                  {!loadingAttachments && receipt && (
                     <TouchableOpacity
                       onPress={() => setSelectedAttachment(receipt)}
                       activeOpacity={0.7}
@@ -579,7 +579,9 @@ export function TransactionDetailsModal({
                         <Feather name="eye" size={14} color={colors.primaryGold} />
                       </View>
                     </TouchableOpacity>
-                  ) : (
+                  )}
+
+                  {!loadingAttachments && !receipt && (
                     <View
                       style={{
                         flexDirection: 'row',
@@ -610,7 +612,6 @@ export function TransactionDetailsModal({
                 </View>
               )}
 
-              {/* Anexos */}
               <View
                 style={{
                   backgroundColor: colors.cardBackground,
@@ -653,11 +654,13 @@ export function TransactionDetailsModal({
                   )}
                 </View>
 
-                {loadingAnnexes ? (
+                {loadingAnnexes && (
                   <View style={{ paddingVertical: 24, alignItems: 'center' }}>
                     <ActivityIndicator size="small" color={colors.primaryGold} />
                   </View>
-                ) : annexes.length > 0 ? (
+                )}
+
+                {!loadingAnnexes && annexes.length > 0 && (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={{ flexDirection: 'row', gap: 12 }}>
                       {annexes.map((attachment) => (
@@ -697,7 +700,9 @@ export function TransactionDetailsModal({
                       ))}
                     </View>
                   </ScrollView>
-                ) : (
+                )}
+
+                {!loadingAnnexes && annexes.length === 0 && (
                   <View
                     style={{
                       flexDirection: 'row',

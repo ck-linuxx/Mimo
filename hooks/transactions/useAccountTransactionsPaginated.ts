@@ -5,8 +5,6 @@ import { categories, transactionGroups, transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
 
-
-
 interface UseAccountTransactionsPaginatedResult {
   data: TransactionWithCategory[];
   totalCount: number;
@@ -16,11 +14,11 @@ interface UseAccountTransactionsPaginatedResult {
 }
 
 /**
- * Listagem paginada de transações de uma conta + cartões vinculados para um mês,
- * excluindo canceladas, ordenadas por data decrescente.
- * Paginação real via Drizzle limit/offset — sem slice em memória.
+ * Paginated list of transactions for an account and its linked cards for a given month,
+ * excluding cancelled ones, ordered by date descending.
+ * True pagination via Drizzle limit/offset — no in-memory slicing.
  *
- * COUNT: somente COUNT(*) com o mesmo where — sem JOIN, sem campos extras.
+ * COUNT: COUNT(*) only with the same where clause — no JOINs, no extra fields.
  */
 export function useAccountTransactionsPaginated(
   accountId: string | null | undefined,
@@ -38,7 +36,6 @@ export function useAccountTransactionsPaginated(
 
   const refetch = useCallback(() => setRefreshKey((k) => k + 1), []);
 
-  // Serializar linkedCardIds para evitar re-execuções por referência de array
   const linkedCardIdsKey = linkedCardIds.join(',');
 
   useEffect(() => {
@@ -55,7 +52,6 @@ export function useAccountTransactionsPaginated(
       const monthStartTs = new Date(year, month, 1, 0, 0, 0, 0).getTime();
       const monthEndTs   = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
 
-      // Inclui transações da conta diretamente OU via cartões vinculados
       const ownerFilter =
         linkedCardIds.length > 0
           ? or(
@@ -71,7 +67,6 @@ export function useAccountTransactionsPaginated(
         ownerFilter,
       );
 
-      // COUNT: somente o total — sem JOIN, sem campos extras
       const countRow = db
         .select({ count: sql<number>`COUNT(*)` })
         .from(transactions)
@@ -80,7 +75,6 @@ export function useAccountTransactionsPaginated(
 
       setTotalCount(countRow?.count ?? 0);
 
-      // DATA: página paginada via limit/offset
       const rows = db
         .select()
         .from(transactions)

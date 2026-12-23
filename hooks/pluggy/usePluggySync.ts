@@ -34,4 +34,3 @@ export function usePluggySync(): UsePluggySyncResult {
 
   return { syncing, lastSummary, lastError, syncNow };
 }
-

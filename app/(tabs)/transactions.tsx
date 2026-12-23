@@ -20,8 +20,6 @@ import { formatCurrency } from 'utils/formatCurrency';
 
 import { useBreakpoint } from 'hooks/useBreakpoint';
 
-// Helpers
-
 const MONTH_NAMES = [
   'Janeiro','Fevereiro','Março','Abril','Maio','Junho',
   'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro',
@@ -109,25 +107,19 @@ export default function TransactionsScreen() {
       .filter((tx) => tx.type === TransactionTypeEnum.Income)
       .reduce((s, tx) => s + tx.amount, 0);
 
-    // Despesas sem cartao: contabilizadas pelo `date` (compras ja realizadas)
     const expenseNoCard = active
       .filter((tx) => tx.type === TransactionTypeEnum.Expense && !tx.cardId)
       .reduce((s, tx) => s + tx.amount, 0);
 
-    // Despesas de cartao vindas da Query 1:
-    // conta apenas aquelas cujo dueDate cai no mes atual E cuja data de compra ja passou
-    // (ignora transacoes futuras - date > hoje)
     const expenseCardSameMonth = active
       .filter((tx) => {
         if (tx.type !== TransactionTypeEnum.Expense || !tx.cardId) return false;
-        if (tx.date > now) return false; // ignora transacoes futuras
+        if (tx.date > now) return false;
         const due = tx.dueDate ?? tx.date;
         return due >= monthStart && due <= monthEnd;
       })
       .reduce((s, tx) => s + tx.amount, 0);
 
-    // Despesas de cartao vindas da Query 2 (dueDate no mes, date em mes anterior)
-    // Ja sao transacoes do passado por definicao (date < monthStart)
     const expenseCardBilling = cardBillingData.reduce((s, group) => {
       return s + group.transactions
         .filter((tx) => tx.status !== TransactionStatusEnum.Cancelled)
@@ -138,7 +130,6 @@ export default function TransactionsScreen() {
     const totalExpense = expenseNoCard + totalCardInMonth;
     return { totalIncome, totalExpense, balance: totalIncome - totalExpense, totalCardInMonth, groups: groupByDay(data) };
   }, [data, cardBillingData, monthStart, monthEnd]);
-
 
   const hasData = data.length > 0 || cardBillingData.length > 0;
 
@@ -236,10 +227,8 @@ export default function TransactionsScreen() {
                 )}
                 {hasData && (
                   <>
-                {/* Card unico de resumo mensal */}
                 <View style={{ backgroundColor: colors.cardBackground, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.borderColor }}>
 
-                  {/* Receitas e Despesas */}
                   <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ flex: 1, backgroundColor: colors.incomeColor + '15', borderRadius: 12, padding: 12 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -257,7 +246,6 @@ export default function TransactionsScreen() {
                     </View>
                   </View>
 
-                  {/* Mini-card de cartao de credito — mesma estetica de Receitas/Despesas, cor primaryGold */}
                   {totalCardInMonth > 0 && (
                     <View style={{ backgroundColor: colors.primaryGold + '15', borderRadius: 12, padding: 12, marginTop: 12 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -275,7 +263,6 @@ export default function TransactionsScreen() {
                     </View>
                   )}
 
-                  {/* Saldo do mes */}
                   <View style={{ borderTopWidth: 1, borderTopColor: colors.borderColor, paddingTop: 12, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 15 }}>Saldo do Mês</Text>
                     <Text style={{ fontWeight: '700', fontSize: 20, color: balance >= 0 ? colors.incomeColor : colors.expenseColor }}>
@@ -284,7 +271,6 @@ export default function TransactionsScreen() {
                   </View>
                 </View>
 
-                {/* Accordions de detalhe por cartao (abaixo do card de resumo) */}
                 {cardBillingData.map((group) => (
                   <CardBillingAccordion
                     key={group.cardId}

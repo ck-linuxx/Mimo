@@ -7,6 +7,7 @@ import {
   PluggyError,
   type PluggyAccount,
   type PluggyCursorResponse,
+  type PluggyInvestmentDto,
   type PluggyItem,
   type PluggyListResponse,
   type PluggyTransactionDto,
@@ -23,10 +24,14 @@ function buildQuery(query?: Query): string {
 }
 
 /**
- * GET autenticado. Em 401 renova a apiKey e tenta UMA vez de novo.
- * Suporta URL absoluta (ex: de PLUGGY_ROUTES) ou caminho relativo.
+ * Authenticated GET. On 401, refreshes apiKey and retries ONCE.
+ * Supports an absolute URL (e.g. from PLUGGY_ROUTES) or a relative path.
  */
-async function get<T>(pathOrUrl: string, query?: Query, opts?: { silentAuthFail?: boolean }): Promise<T> {
+async function get<T>(
+  pathOrUrl: string,
+  query?: Query,
+  opts?: { silentAuthFail?: boolean }
+): Promise<T> {
   const fullBase = pathOrUrl.startsWith('http')
     ? pathOrUrl
     : `${PLUGGY_ROUTES.BASE_URL}${pathOrUrl}`;
@@ -89,7 +94,11 @@ async function get<T>(pathOrUrl: string, query?: Query, opts?: { silentAuthFail?
         console.warn(`[Pluggy API] Erro HTTP ${response.status} em ${pathOrUrl}`);
       }
     }
-    throw new PluggyError('server', `Erro da Pluggy (HTTP ${response.status}). ${errorBody}`.trim(), response.status);
+    throw new PluggyError(
+      'server',
+      `Erro da Pluggy (HTTP ${response.status}). ${errorBody}`.trim(),
+      response.status
+    );
   }
   return (await response.json()) as T;
 }
@@ -102,10 +111,10 @@ export async function getItem(itemId: string): Promise<PluggyItem> {
 }
 
 /**
- * Descobre os itens (conexões) da conta Pluggy do usuário usando o cache do queryClient.
- * 1) Garante uma apiKey válida antes (se `/auth` falhar com 401/rede, interrompe imediatamente).
- * 2) Tenta `GET /v2/items` (requer permissão especial na Pluggy; por padrão retorna 401/403).
- * 3) Se `GET /v2/items` falhar ou não retornar nada, utiliza os Item IDs informados manualmente pelo usuário.
+ * Discovers items (connections) in the user's Pluggy account using queryClient cache.
+ * 1) Ensures a valid apiKey first (if `/auth` fails with 401/network, aborts immediately).
+ * 2) Attempts `GET /v2/items` (requires special Pluggy permission; returns 401/403 by default).
+ * 3) If `GET /v2/items` fails or returns nothing, falls back to manually entered Item IDs.
  */
 async function fetchItemsFromApi(): Promise<PluggyItem[]> {
   await getApiKey();
@@ -127,8 +136,6 @@ async function fetchItemsFromApi(): Promise<PluggyItem[]> {
     }
   } catch (e) {
     if (e instanceof PluggyError && (e.kind === 'network' || e.kind === 'rate_limit')) throw e;
-    // GET /v2/items é desabilitado por padrão pela Pluggy para planos de desenvolvedor
-    // (retorna 401 ou 403 LIST_ITEMS_FEATURE_NOT_ENABLED). Prossegue para os Item IDs manuais.
   }
 
   const manualIds = (await getManualItemIds()).filter((id) => !seenIds.has(id));
@@ -180,16 +187,16 @@ export async function listAccounts(itemId: string): Promise<PluggyAccount[]> {
 
 export interface ListTransactionsParams {
   accountId: string;
-  /** aaaa-mm-dd. Não pode ser combinado com `createdAtFrom`. */
+  /** yyyy-mm-dd. Cannot be combined with `createdAtFrom`. */
   dateFrom?: string;
   dateTo?: string;
-  /** ISO date-time. Não pode ser combinado com `dateFrom`. */
+  /** ISO date-time. Cannot be combined with `dateFrom`. */
   createdAtFrom?: string;
 }
 
 /**
- * Percorre `GET /v2/transactions` (paginação por cursor) e entrega cada página.
- * A requisição inicial passa pelo queryClient.query usando sua chave com parâmetros.
+ * Iterates through `GET /v2/transactions` (cursor pagination) and delivers each page.
+ * The initial request goes through queryClient.query using its parameterized key.
  */
 export async function fetchAllTransactions(
   params: ListTransactionsParams,
@@ -208,15 +215,51 @@ export async function fetchAllTransactions(
 
   let page = await queryClient.query({
     queryKey: queryKeysPluggy.transactions(queryParams),
-    queryFn: () => get<PluggyCursorResponse<PluggyTransactionDto>>(PLUGGY_ROUTES.TRANSACTIONS_V2, queryParams),
+    queryFn: () =>
+      get<PluggyCursorResponse<PluggyTransactionDto>>(PLUGGY_ROUTES.TRANSACTIONS_V2, queryParams),
   });
   await onPage(page.results ?? []);
 
-  // Proteção contra loop infinito caso a API devolva um cursor repetido.
   const seen = new Set<string>();
   while (page.next && !seen.has(page.next)) {
     seen.add(page.next);
-    page = await get<PluggyCursorResponse<PluggyTransactionDto>>(PLUGGY_ROUTES.transactionsV2Next(page.next));
+    page = await get<PluggyCursorResponse<PluggyTransactionDto>>(
+      PLUGGY_ROUTES.transactionsV2Next(page.next)
+    );
     await onPage(page.results ?? []);
   }
+}
+
+/**
+ * Iterates through `GET /v2/investments?itemId=` (cursor pagination) and returns all investments for the item.
+ * An item without the investments product (non-auth/network 4xx) returns an empty list.
+ */
+export async function fetchItemInvestments(itemId: string): Promise<PluggyInvestmentDto[]> {
+  const all: PluggyInvestmentDto[] = [];
+  try {
+    let page = await queryClient.query({
+      queryKey: queryKeysPluggy.investments(itemId),
+      queryFn: () =>
+        get<PluggyCursorResponse<PluggyInvestmentDto>>(PLUGGY_ROUTES.INVESTMENTS_V2, { itemId }),
+    });
+    all.push(...(page.results ?? []));
+
+    const seen = new Set<string>();
+    while (page.next && !seen.has(page.next)) {
+      seen.add(page.next);
+      page = await get<PluggyCursorResponse<PluggyInvestmentDto>>(
+        PLUGGY_ROUTES.investmentsV2Next(page.next)
+      );
+      all.push(...(page.results ?? []));
+    }
+  } catch (e) {
+    if (
+      e instanceof PluggyError &&
+      (e.kind === 'network' || e.kind === 'auth' || e.kind === 'rate_limit')
+    ) {
+      throw e;
+    }
+    if (__DEV__) console.warn(`[Pluggy API] Sem investimentos para o item ${itemId}.`);
+  }
+  return all;
 }

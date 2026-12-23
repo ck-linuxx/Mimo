@@ -20,11 +20,11 @@ import { useTheme } from 'themes';
 const SPRING_BOUNCE = { damping: 5, stiffness: 550, mass: 0.35 } as const;
 
 export interface TextInputProps extends RNTextInputProps {
-  /** Estilo aplicado ao container externo quando há ícone ou toggle de senha */
+  /** Style applied to the outer container when there is an icon or password toggle */
   containerStyle?: StyleProp<ViewStyle>;
-  /** Ícone Feather opcional exibido à direita dentro do input (ignorado quando secureTextEntry=true) */
+  /** Optional Feather icon displayed on the right inside the input (ignored when secureTextEntry=true) */
   rightIcon?: React.ComponentProps<typeof Feather>['name'];
-  /** Callback ao pressionar o ícone da direita */
+  /** Callback when pressing the right icon */
   onRightIconPress?: () => void;
 }
 
@@ -101,12 +101,14 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
     );
   }
 
+  const passwordIcon: React.ComponentProps<typeof Feather>['name'] = isPasswordVisible
+    ? 'eye-off'
+    : 'eye';
   const iconName: React.ComponentProps<typeof Feather>['name'] = secureTextEntry
-    ? isPasswordVisible
-      ? 'eye-off'
-      : 'eye'
+    ? passwordIcon
     : (rightIcon ?? 'eye');
 
+  const passwordAccessibilityLabel = isPasswordVisible ? 'Ocultar conteúdo' : 'Mostrar conteúdo';
   const handleRightPress = secureTextEntry ? togglePasswordVisibility : onRightIconPress;
 
   return (
@@ -124,13 +126,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
         onPressOut={handlePressOut}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={
-          secureTextEntry
-            ? isPasswordVisible
-              ? 'Ocultar conteúdo'
-              : 'Mostrar conteúdo'
-            : undefined
-        }>
+        accessibilityLabel={secureTextEntry ? passwordAccessibilityLabel : undefined}>
         <Animated.View style={iconAnimStyle}>
           <Feather name={iconName} size={20} color={colors.textSecondary} />
         </Animated.View>

@@ -34,9 +34,7 @@ export function Accordion({
 
   const [open, setOpen] = useState(defaultOpen);
 
-  // altura real do conteudo, medida uma vez via onLayout (conteudo fica sempre montado)
   const contentHeight = useSharedValue(0);
-  // progresso 0 -> 1 (fechado -> aberto), anima no UI thread
   const progress = useSharedValue(defaultOpen ? 1 : 0);
   const chevronRotation = useSharedValue(defaultOpen ? 1 : 0);
 
@@ -54,7 +52,6 @@ export function Accordion({
     }
   };
 
-  // reposicionar automaticamente tudo o que vem depois do Accordion
   const animatedBodyStyle = useAnimatedStyle(() => ({
     height: contentHeight.value * progress.value,
     opacity: progress.value,
@@ -122,11 +119,6 @@ export function Accordion({
         </Animated.View>
       </TouchableOpacity>
 
-      {/*
-       * Body permanece SEMPRE montado (mesmo fechado). Isso permite medir
-       * a altura real via onLayout, e o height animado (contentHeight * progress)
-       * gera uma transicao continua no thread de UI — inclusive no fechamento.
-       */}
       <Animated.View style={[{ overflow: 'hidden' }, animatedBodyStyle]}>
         <View onLayout={onContentLayout} style={{ position: 'absolute', width: '100%' }}>
           {children}

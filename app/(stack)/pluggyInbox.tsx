@@ -168,7 +168,6 @@ export default function PluggyInboxScreen() {
   const handleDirectImport = useCallback(
     (item: EnrichedStagingItem) => {
       if (!item.hasMappedTarget) {
-        // Sem conta mapeada: abre o modal de edição para o usuário escolher a conta/cartão
         setEditingItem(item);
         return;
       }
@@ -406,7 +405,6 @@ export default function PluggyInboxScreen() {
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
       maxWidth={isNotebookMode ? (contentMaxWidth ?? 1200) : (formMaxWidth ?? 720)}>
-      {/* Header */}
       <View
         className="flex-row items-center justify-between pb-4 pt-2"
         style={{ paddingHorizontal: isNotebookMode ? 24 : 20 }}>
@@ -442,7 +440,6 @@ export default function PluggyInboxScreen() {
         }}
       />
 
-      {/* Barra de Ações: Recarregar | Importar / Conflitos */}
       <View
         className="mb-3 flex-row items-center"
         style={{ marginHorizontal: isNotebookMode ? 24 : 20, gap: 10 }}>
@@ -472,7 +469,6 @@ export default function PluggyInboxScreen() {
         )}
       </View>
 
-      {/* Barra de seleção múltipla */}
       {selectionMode && (
         <View
           className="mb-3 flex-row items-center justify-between rounded-2xl px-4 py-2.5"
@@ -534,31 +530,40 @@ export default function PluggyInboxScreen() {
         windowSize={5}
         removeClippedSubviews={Platform.OS !== 'web'}
         updateCellsBatchingPeriod={50}
-        ListEmptyComponent={
-          <View className="flex-1 items-center justify-center px-6 py-16">
-            <View
-              className="mb-4 h-16 w-16 items-center justify-center rounded-3xl"
-              style={{ backgroundColor: colors.primaryGold + '20' }}>
-              <Feather name="inbox" size={28} color={colors.primaryGold} />
+        ListEmptyComponent={(() => {
+          let emptyTitle = 'Nenhum lançamento encontrado neste filtro';
+          let emptySubtitle =
+            'Puxe a lista para baixo para sincronizar com a Pluggy ou ajuste os filtros acima.';
+
+          if (filters.status === 'pending') {
+            if (filters.conflictFilter === 'with_conflict') {
+              emptyTitle = 'Nenhuma transação com conflito';
+              emptySubtitle =
+                'Todas as suas transações pendentes estão prontas para importação sem conflitos!';
+            } else if (filters.conflictFilter === 'without_conflict') {
+              emptyTitle = 'Nenhuma transação pronta sem conflito';
+              emptySubtitle = 'Todas as transações pendentes necessitam de revisão ou mapeamento.';
+            } else {
+              emptyTitle = 'Nenhuma transação pendente de revisão';
+            }
+          }
+
+          return (
+            <View className="flex-1 items-center justify-center px-6 py-16">
+              <View
+                className="mb-4 h-16 w-16 items-center justify-center rounded-3xl"
+                style={{ backgroundColor: colors.primaryGold + '20' }}>
+                <Feather name="inbox" size={28} color={colors.primaryGold} />
+              </View>
+              <Text className="mb-1 text-center text-base font-bold text-light-text-primary dark:text-dark-text-primary">
+                {emptyTitle}
+              </Text>
+              <Text className="text-center text-xs leading-5 text-light-text-secondary dark:text-dark-text-secondary">
+                {emptySubtitle}
+              </Text>
             </View>
-            <Text className="mb-1 text-center text-base font-bold text-light-text-primary dark:text-dark-text-primary">
-              {filters.status === 'pending'
-                ? filters.conflictFilter === 'with_conflict'
-                  ? 'Nenhuma transação com conflito'
-                  : filters.conflictFilter === 'without_conflict'
-                    ? 'Nenhuma transação pronta sem conflito'
-                    : 'Nenhuma transação pendente de revisão'
-                : 'Nenhum lançamento encontrado neste filtro'}
-            </Text>
-            <Text className="text-center text-xs leading-5 text-light-text-secondary dark:text-dark-text-secondary">
-              {filters.status === 'pending' && filters.conflictFilter === 'with_conflict'
-                ? 'Todas as suas transações pendentes estão prontas para importação sem conflitos!'
-                : filters.status === 'pending' && filters.conflictFilter === 'without_conflict'
-                  ? 'Todas as transações pendentes necessitam de revisão ou mapeamento.'
-                  : 'Puxe a lista para baixo para sincronizar com a Pluggy ou ajuste os filtros acima.'}
-            </Text>
-          </View>
-        }
+          );
+        })()}
       />
 
       <ImportEditModal

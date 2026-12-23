@@ -8,10 +8,7 @@ import { Feather } from '@expo/vector-icons';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 
-// Registrar extensões uma única vez no módulo
 echarts.use([SVGRenderer, PieChart, LegendComponent, TooltipComponent]);
-
-// ─── Paleta de cores geradas dinamicamente quando item não tem cor ─────────────
 
 const GENERATED_COLORS = [
   '#6366f1',
@@ -26,30 +23,26 @@ const GENERATED_COLORS = [
   '#a78bfa',
 ];
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface DonutChartDataItem {
   name: string;
   value: number;
-  /** Cor hexadecimal opcional. Se omitida, gerada automaticamente pela paleta. */
+  /** Optional hex color. If omitted, automatically generated from the palette. */
   color?: string | null;
 }
 
 interface DonutChartProps {
   data: DonutChartDataItem[];
-  /** Altura do gráfico em dp. @default 280 */
+  /** Chart height in dp. @default 280 */
   height?: number;
-  /** Raio interno (efeito donut). @default '40%' */
+  /** Inner radius (donut effect). @default '40%' */
   innerRadius?: string;
-  /** Raio externo. @default '70%' */
+  /** Outer radius. @default '70%' */
   outerRadius?: string;
-  /** Exibe legenda abaixo do gráfico. @default true */
+  /** Shows the legend below the chart. @default true */
   showLegend?: boolean;
-  /** Texto exibido quando data está vazio */
+  /** Text displayed when data is empty */
   emptyText?: string;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function DonutChart({
   data,
@@ -126,8 +119,6 @@ export function DonutChart({
     };
   }, [data, innerRadius, outerRadius, showLegend, colors]);
 
-  // Inicializa (uma vez) e atualiza opções sempre que dados/tema/tamanho mudam.
-  // Nunca faz dispose aqui — apenas no unmount via efeito separado.
   useEffect(() => {
     if (!chartRef.current || containerWidth === 0) return;
 
@@ -148,8 +139,6 @@ export function DonutChart({
     chartInstanceRef.current.setOption(buildOption(), { notMerge: false, lazyUpdate: true });
   }, [buildOption, containerWidth, height]);
 
-  // Dispose apenas no unmount — evita que o SvgChart receba eventos
-  // com instância já destruída (erro "handler of undefined").
   useEffect(() => {
     return () => {
       chartInstanceRef.current?.dispose();
@@ -157,14 +146,11 @@ export function DonutChart({
     };
   }, []);
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   return (
     <View
       style={{ height }}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
-      {/* SvgChart sempre montado — evita dispose/reinit ao trocar loading/dados */}
       <SvgChart ref={chartRef} />
       {data.length === 0 ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: colors.cardBackground }]}>

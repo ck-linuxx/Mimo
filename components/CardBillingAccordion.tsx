@@ -9,8 +9,6 @@ import { formatCurrency } from 'utils/formatCurrency';
 import type { CardBillingGroup } from 'hooks/useTransactions';
 import type { TransactionWithCategory } from 'types/transactionView';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 const MONTH_NAMES_SHORT = [
   'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
   'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
@@ -48,17 +46,13 @@ function groupByDay(txs: TransactionWithCategory[]): DayGroup[] {
     });
 }
 
-// ─── Props ───────────────────────────────────────────────────────────────────
-
 interface CardBillingAccordionProps {
   group: CardBillingGroup;
-  currentMonth: number;  // 0-indexed
+  currentMonth: number;
   currentYear: number;
   onStatusChanged: () => void;
   askForReceipt: boolean;
 }
-
-// ─── Component ───────────────────────────────────────────────────────────────
 
 export function CardBillingAccordion({
   group,
@@ -70,11 +64,9 @@ export function CardBillingAccordion({
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
 
-  // Subtítulo: "Fatura Set/26"
   const subtitleYear = String(currentYear).slice(2);
   const subtitle = `Fatura ${MONTH_NAMES_SHORT[currentMonth]}/${subtitleYear}`;
 
-  // Mês seguinte para o aviso informativo
   const nextMonthIdx = currentMonth === 11 ? 0 : currentMonth + 1;
   const nextMonthName = MONTH_NAMES_FULL[nextMonthIdx];
 
@@ -87,7 +79,6 @@ export function CardBillingAccordion({
       accentColor={group.cardColor ?? undefined}
       icon="credit-card"
     >
-      {/* Aviso: mês de débito */}
       <View
         style={{
           flexDirection: 'row',
@@ -108,10 +99,8 @@ export function CardBillingAccordion({
         </Text>
       </View>
 
-      {/* Transações agrupadas por data de compra */}
       {dayGroups.map((dayGroup) => (
         <View key={dayGroup.key}>
-          {/* Sub-header do dia */}
           <View
             style={{
               paddingHorizontal: 16,
@@ -144,7 +133,6 @@ export function CardBillingAccordion({
         </View>
       ))}
 
-      {/* Rodapé: total da fatura */}
       <View
         style={{
           flexDirection: 'row',

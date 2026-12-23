@@ -5,13 +5,11 @@ import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { transactions, transactionGroups } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum, FrequencyEnum, GroupTypeEnum } from 'types';
 
-
-
 export interface NetWorthPoint {
-  label: string;      // "Jan/25"
+  label: string;
   income: number;
   expense: number;
-  balance: number;    // income - expense acumulado
+  balance: number;
 }
 
 export interface ForecastPoint {
@@ -25,14 +23,14 @@ export interface NetWorthData {
 }
 
 /**
- * Retorna histórico de patrimônio líquido (últimos N meses) e projeção
- * para o mês seguinte baseada nos gastos fixos ainda pendentes.
+ * Returns net worth history (last N months) and a projection
+ * for the next month based on still-pending fixed expenses.
  *
- * Regra de fixo: transação recorrente mensal OU isSubscription=true.
+ * Fixed rule: monthly recurring transaction OR isSubscription=true.
  *
- * @param months - Quantos meses de histórico retornar
- * @param refYear - Ano de referência (default: ano atual)
- * @param refMonth - Mês de referência 0-based (default: mês atual)
+ * @param months - Number of history months to return
+ * @param refYear - Reference year (default: current year)
+ * @param refMonth - 0-based reference month (default: current month)
  */
 export function useReportsNetWorth(months: number, refYear?: number, refMonth?: number) {
   const [data, setData] = useState<NetWorthData>({ history: [], forecast: [] });
@@ -51,11 +49,9 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
         const baseYear = refYear ?? now.getFullYear();
         const baseMonth = refMonth ?? now.getMonth();
 
-        // Range completo do histórico (months meses até baseMonth)
         const histStart = new Date(baseYear, baseMonth - (months - 1), 1, 0, 0, 0, 0).getTime();
         const histEnd = new Date(baseYear, baseMonth + 1, 0, 23, 59, 59, 999).getTime();
 
-        // 1 query para todo o histórico, agrupada por mês+tipo
         const histRows = db
           .select({
             monthKey: sql<string>`strftime('%Y-%m', ${transactions.date} / 1000, 'unixepoch', 'localtime')`,
@@ -76,7 +72,6 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
           )
           .all();
 
-        // Montar mapa monthKey → { income, expense }
         const histMap = new Map<string, { income: number; expense: number }>();
         for (const row of histRows) {
           const entry = histMap.get(row.monthKey) ?? { income: 0, expense: 0 };
@@ -85,7 +80,6 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
           histMap.set(row.monthKey, entry);
         }
 
-        // Montar histórico na ordem cronológica, acumulando balance
         const history: NetWorthPoint[] = [];
         for (let i = months - 1; i >= 0; i--) {
           const d = new Date(baseYear, baseMonth - i, 1);
@@ -96,7 +90,6 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
           history.push({ label, income: entry.income, expense: entry.expense, balance: prev + entry.income - entry.expense });
         }
 
-        // Projeção: gastos fixos pendentes no mês seguinte (1 query)
         const nextMonth = baseMonth + 1;
         const nextYear = nextMonth > 11 ? baseYear + 1 : baseYear;
         const nextMonthNorm = nextMonth > 11 ? 0 : nextMonth;

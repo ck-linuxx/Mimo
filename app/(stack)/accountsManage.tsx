@@ -32,8 +32,6 @@ import { ACCOUNT_TYPE_LABELS } from 'utils/transactionLabels';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { Account } from 'types';
 
-// ─── AccountItem ──────────────────────────────────────────────────────────────
-
 type Colors = typeof darkColors | typeof lightColors;
 
 interface AccountItemProps {
@@ -101,8 +99,6 @@ function AccountItem({ item, onDeactivate, colors }: AccountItemProps) {
   );
 }
 
-// ─── Screen ───────────────────────────────────────────────────────────────────
-
 export default function AccountsManageScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -143,7 +139,6 @@ export default function AccountsManageScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 720}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -152,11 +147,13 @@ export default function AccountsManageScreen() {
         <ActionButton icon="plus" onPress={() => router.push('/accountCreate')} />
       </View>
 
-      {loading ? (
+      {loading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primaryGold} />
         </View>
-      ) : error ? (
+      )}
+
+      {!loading && error && (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="alert-circle" size={40} color={colors.expenseColor} />
           <Text
@@ -165,7 +162,9 @@ export default function AccountsManageScreen() {
             {error}
           </Text>
         </View>
-      ) : (
+      )}
+
+      {!loading && !error && (
         <FlatList
           data={data}
           keyExtractor={(item) => item.id}

@@ -97,7 +97,6 @@ export function AttachmentViewer({ attachment, visible, onClose }: AttachmentVie
       onRequestClose={onClose}
     >
       <View style={{ flex: 1, backgroundColor: colors.cardBackground }}>
-        {/* Header */}
         <View
           style={{
             flexDirection: 'row',
@@ -124,9 +123,7 @@ export function AttachmentViewer({ attachment, visible, onClose }: AttachmentVie
           </TouchableOpacity>
         </View>
 
-        {/* Conteúdo */}
         <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
-          {/* Imagem */}
           {isImage && (
             <View
               style={{
@@ -146,7 +143,6 @@ export function AttachmentViewer({ attachment, visible, onClose }: AttachmentVie
             </View>
           )}
 
-          {/* PDF */}
           {!isImage && (
             <View
               style={{
@@ -185,7 +181,6 @@ export function AttachmentViewer({ attachment, visible, onClose }: AttachmentVie
             </View>
           )}
 
-          {/* Ações */}
           <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
             <TouchableOpacity
               onPress={handleDownload}
@@ -256,7 +251,6 @@ export function AttachmentViewer({ attachment, visible, onClose }: AttachmentVie
           </TouchableOpacity>
         </View>
 
-        {/* Feedback flutuante */}
         {feedback && (
           <View
             style={{

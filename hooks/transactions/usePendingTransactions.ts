@@ -5,8 +5,6 @@ import { transactions, categories, transactionGroups } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
 
-
-
 interface UsePendingTransactionsResult {
   data: TransactionWithCategory[];
   totalCount: number;
@@ -16,9 +14,9 @@ interface UsePendingTransactionsResult {
 }
 
 /**
- * Retorna transações pendentes de hoje e atrasadas (date <= hoje).
- * Ordenadas por date ASC → atrasadas primeiro.
- * Suporta paginação Drizzle limit/offset.
+ * Returns today's pending and overdue transactions (date <= today).
+ * Ordered by date ASC → overdue first.
+ * Supports Drizzle limit/offset pagination.
  */
 export function usePendingTransactions(
   limit: number,
@@ -33,7 +31,6 @@ export function usePendingTransactions(
     setLoading(true);
     setError(null);
     try {
-      // Início de amanhã em milissegundos — inclui tudo que vence até hoje
       const startOfTomorrow = new Date();
       startOfTomorrow.setHours(0, 0, 0, 0);
       startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
@@ -44,7 +41,6 @@ export function usePendingTransactions(
         lte(transactions.date, cutoff),
       );
 
-      // COUNT total para paginação
       const countResult = db
         .select({ count: sql<number>`count(*)` })
         .from(transactions)
@@ -53,7 +49,6 @@ export function usePendingTransactions(
 
       setTotalCount(countResult?.count ?? 0);
 
-      // Query paginada com joins
       const rows = db
         .select()
         .from(transactions)

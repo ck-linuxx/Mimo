@@ -18,8 +18,8 @@ interface UseReportsSubscriptionTransactionsPaginatedResult {
 }
 
 /**
- * Lista paginada de transações de assinatura (isSubscription=true) filtradas
- * por categoria e mês. Paginação DB-level com COUNT separado.
+ * Paginated list of subscription transactions (isSubscription=true) filtered
+ * by category and month. DB-level pagination with a separate COUNT query.
  */
 export function useReportsSubscriptionTransactionsPaginated(
   categoryId: string | null | undefined,

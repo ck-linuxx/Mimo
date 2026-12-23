@@ -15,8 +15,6 @@ import { darkColors, lightColors, useTheme } from 'themes';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import { ActionButton } from 'components/ActionButton';
 
-// ─── Custom Floating Sidebar Component for Notebook / Tablet Landscape ──────────
-
 interface TabletFloatingSidebarProps extends BottomTabBarProps {
   colors: typeof darkColors;
 }
@@ -74,7 +72,6 @@ function TabletFloatingSidebar({
         sidebarAnimStyle,
       ]}
     >
-      {/* Top: Compact / Expand button using system ActionButton */}
       <View style={{ width: '100%', alignItems: 'center', marginBottom: 12 }}>
         <ActionButton
           icon={isCollapsed ? 'chevron-right' : 'chevron-left'}
@@ -83,7 +80,6 @@ function TabletFloatingSidebar({
         />
       </View>
 
-      {/* Tabs list: Centered vertically */}
       <View
         style={{
           flex: 1,
@@ -187,7 +183,6 @@ function TabletFloatingSidebar({
         })}
       </View>
 
-      {/* Bottom subtle spacer / indicator */}
       <View style={{ height: 16, alignItems: 'center', justifyContent: 'center' }}>
         <View
           style={{
@@ -201,8 +196,6 @@ function TabletFloatingSidebar({
     </Animated.View>
   );
 }
-
-// ─── Main TabLayout Component ────────────────────────────────────────────────────
 
 export default function TabLayout() {
   const { theme } = useTheme();

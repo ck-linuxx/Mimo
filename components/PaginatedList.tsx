@@ -11,8 +11,6 @@ import { useTheme } from 'themes';
 import { ActionButton } from 'components/ActionButton';
 import { Skeleton } from 'components/Skeleton';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface PaginatedListProps<T> {
   data: T[];
   totalCount: number;
@@ -22,33 +20,31 @@ interface PaginatedListProps<T> {
   onPageSizeChange: (size: number) => void;
   renderItem: (item: T, index: number) => React.ReactNode;
   /**
-   * Quando true, exibe o seletor de quantidade de linhas por página.
+   * When true, displays the rows-per-page selector.
    * @default true
    */
   enableRowsCount?: boolean;
   /**
-   * Quando true, exibe os controles de navegação de página (anterior/próximo).
+   * When true, displays the page navigation controls (previous/next).
    * @default true
    */
   enablePagination?: boolean;
-  /** Opções disponíveis no seletor de linhas. @default [3, 5, 10] */
+  /** Available options in the rows selector. @default [3, 5, 10] */
   pageSizeOptions?: number[];
-  /** Nome do ícone Feather para o empty state */
+  /** Feather icon name for the empty state */
   emptyIcon?: React.ComponentProps<typeof Feather>['name'];
   emptyText?: string;
   emptySubtext?: string;
   ListHeaderComponent?: React.ReactNode;
-  /** Quando true, substitui o card inteiro por um skeleton animado. */
+  /** When true, replaces the entire card with an animated skeleton. */
   isLoading?: boolean;
   /**
-   * Altura estimada de cada item em dp para calcular o minHeight fixo da
-   * área de listagem. Evita que o card mude de tamanho entre páginas.
+   * Estimated height of each item in dp used to compute the fixed minHeight
+   * of the list area. Prevents the card from resizing between pages.
    * @default 77
    */
   estimatedItemHeight?: number;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function PaginatedList<T>({
   data,
@@ -72,11 +68,9 @@ export function PaginatedList<T>({
   const colors = theme === 'dark' ? darkColors : lightColors;
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const currentDisplay = page + 1; // 1-based para exibição
+  const currentDisplay = page + 1;
   const pageIndicator = `${currentDisplay} – ${totalPages}`;
   const listMinHeight = pageSize * estimatedItemHeight;
-
-  // ─── Dropdown de linhas ───────────────────────────────────────────────────
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownOpacity = useSharedValue(0);
@@ -96,11 +90,9 @@ export function PaginatedList<T>({
     setDropdownOpen(false);
     if (size !== pageSize) {
       onPageSizeChange(size);
-      onPageChange(0); // reseta para primeira página
+      onPageChange(0);
     }
   };
-
-  // ─── Animação de conteúdo ao trocar página ────────────────────────────────
 
   const contentOpacity = useSharedValue(1);
   const prevPage = useRef(page);
@@ -118,10 +110,7 @@ export function PaginatedList<T>({
     opacity: contentOpacity.value,
   }));
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   const showFooter = enableRowsCount || enablePagination;
-  // Altura do footer: py-3 (24dp) + borda (1dp) + conteúdo (~20dp) ≈ 45dp
   const skeletonHeight = listMinHeight + 45;
 
   if (isLoading) {
@@ -137,10 +126,8 @@ export function PaginatedList<T>({
     <View>
       {ListHeaderComponent}
 
-      {/* Card container: engloba itens + footer */}
       <View className="bg-light-card-background dark:bg-dark-card-background rounded-2xl">
 
-        {/* Lista de itens */}
         {data.length === 0 ? (
           <View style={{ minHeight: listMinHeight }} className="items-center justify-center p-6">
             <Feather name={emptyIcon} size={48} color={colors.textSecondary} />
@@ -154,9 +141,6 @@ export function PaginatedList<T>({
             ) : null}
           </View>
         ) : (
-          // overflow:'hidden' + borderTopRadius clipam o fundo retangular do
-          // primeiro item, garantindo que os cantos do card pai apareçam.
-          // Aplicado aqui (e não no card inteiro) para não cortar a ação de swipe.
           <Animated.View
             style={[
               contentAnimStyle,
@@ -171,7 +155,6 @@ export function PaginatedList<T>({
             {data.map((item, index) => (
               <React.Fragment key={index}>
                 {renderItem(item, index)}
-                {/* Divider entre items — não exibir após o último */}
                 {index < data.length - 1 && (
                   <View
                     style={{
@@ -186,13 +169,11 @@ export function PaginatedList<T>({
           </Animated.View>
         )}
 
-        {/* Footer: seletor de linhas + paginação — dentro do card */}
         {showFooter && (
           <View
             className="flex-row items-center justify-between px-4 py-3 border-t border-light-border-color dark:border-dark-border-color"
             style={{ zIndex: 10 }}
           >
-            {/* Seletor de linhas */}
             {enableRowsCount ? (
               <View style={{ zIndex: 200 }}>
                 <View className="flex-row items-center gap-2">
@@ -215,7 +196,6 @@ export function PaginatedList<T>({
                   </TouchableOpacity>
                 </View>
 
-                {/* Menu dropdown — abre para cima, z-index alto */}
                 <Animated.View
                   pointerEvents={dropdownOpen ? 'auto' : 'none'}
                   style={[
@@ -261,7 +241,6 @@ export function PaginatedList<T>({
               <View />
             )}
 
-            {/* Controles de paginação */}
             {enablePagination && (
               <View className="flex-row items-center gap-2">
                 <ActionButton

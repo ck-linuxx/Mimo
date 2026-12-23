@@ -84,6 +84,7 @@ return (
 | `BudgetGaugeChart` | `BudgetGaugeChart.tsx` | Gauge de saúde do orçamento mensal (despesas / receita × 100%) |
 | `NetWorthAreaForecastChart` | `NetWorthAreaForecastChart.tsx` | Área empilhada com histórico de patrimônio + linha pontilhada de previsão |
 | `CalendarHeatmapChart` | `CalendarHeatmapChart.tsx` | Heatmap no formato de calendário mensal com `onDayClick` para drill-down |
+| `AreaChart` | `AreaChart.tsx` | Gráfico de área/linha suave para série única com linha de referência opcional (`referenceValue`) e suporte a modo privado (`hidden`) |
 
 ### `BarChart` — Detalhes de uso
 

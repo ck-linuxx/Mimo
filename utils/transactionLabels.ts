@@ -1,6 +1,6 @@
 import { AccountTypeEnum, FrequencyEnum, GroupTypeEnum } from 'types';
 
-/** Tipo de pagamento usado no formulário de transação. */
+/** Payment type used in the transaction form. */
 export type PaymentType = 'single' | GroupTypeEnum;
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountTypeEnum, string> = {

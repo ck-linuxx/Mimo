@@ -5,8 +5,6 @@ import { and, eq, gte, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { categories, transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
-
-
 export interface SankeyNode {
   name: string;
 }
@@ -25,9 +23,9 @@ export interface CashFlowData {
 }
 
 /**
- * Agrega fluxo de caixa para o Sankey Chart:
- * Nós: "Receitas" → categorias de despesa (top 8 + "Outros").
- * Inclui apenas transações com status=paid no período informado.
+ * Aggregates cash flow for the Sankey Chart:
+ * Nodes: "Receitas" → expense categories (top 8 + "Outros").
+ * Includes only transactions with status=paid in the given period.
  */
 export function useReportsCashFlow(year: number, month: number) {
   const [data, setData] = useState<CashFlowData>({ nodes: [], links: [], totalIncome: 0, totalExpense: 0 });
@@ -52,7 +50,6 @@ export function useReportsCashFlow(year: number, month: number) {
         ),
       );
 
-      // Total de receitas
       const incomeRow = db
         .select({ total: sql<number>`COALESCE(SUM(${transactions.amount}), 0)` })
         .from(transactions)
@@ -60,7 +57,6 @@ export function useReportsCashFlow(year: number, month: number) {
         .get();
       const totalIncome = incomeRow?.total ?? 0;
 
-      // Despesas agrupadas por categoria (top 8)
       const expenseRows = db
         .select({
           categoryName: sql<string>`COALESCE(${categories.name}, 'Sem categoria')`,
@@ -76,7 +72,6 @@ export function useReportsCashFlow(year: number, month: number) {
 
       const totalExpense = expenseRows.reduce((acc, r) => acc + r.total, 0);
 
-      // Receita não alocada (diferença positiva) — fluxo para "Saldo"
       const saldoValue = Math.max(0, totalIncome - totalExpense);
 
       const nodes: SankeyNode[] = [{ name: 'Receitas' }];

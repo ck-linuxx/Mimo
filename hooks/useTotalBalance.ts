@@ -14,8 +14,8 @@ interface UseTotalBalanceResult {
 }
 
 /**
- * Calcula o saldo total real somando todas as contas ativas.
- * Para cada conta: balance (inicial) + Σ receitas pagas - Σ despesas pagas.
+ * Computes the actual total balance by summing all active accounts.
+ * For each account: balance (initial) + Σ paid income - Σ paid expenses.
  */
 export function useTotalBalance(): UseTotalBalanceResult {
   const [balance, setBalance] = useState(0);

@@ -16,10 +16,10 @@ interface UseCardCategoryTotalsResult {
 }
 
 /**
- * Retorna totais de despesas agrupados por categoria para um cartão,
- * nos últimos `months` meses, apenas transações pagas.
+ * Returns expense totals grouped by category for a card
+ * over the last `months` months, paid transactions only.
  *
- * Retorno compatível com DonutChart.
+ * Return shape is compatible with DonutChart.
  */
 export function useCardCategoryTotals(
   cardId: string | null | undefined,

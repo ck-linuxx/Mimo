@@ -6,10 +6,6 @@ const { withNativeWind } = require('nativewind/metro');
 const config = getDefaultConfig(__dirname);
 config.resolver.sourceExts.push('sql');
 
-// Fix: "Cannot read property '__extends' of undefined" no Hermes.
-// O echarts/zrender importa tslib de forma que o Metro resolve para uma
-// entrada ESM que o Hermes não suporta. O custom resolveRequest abaixo
-// força TODAS as importações de tslib a usar o arquivo CJS local.
 const originalResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName === 'tslib' || moduleName.endsWith('/tslib')) {

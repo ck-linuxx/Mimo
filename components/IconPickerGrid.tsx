@@ -12,20 +12,16 @@ import { darkColors, lightColors } from 'themes/colors';
 import { CATEGORY_ICONS, PRESET_COLORS } from 'utils/categoryConstants';
 import { ActionButton } from 'components/ActionButton';
 
-// ─── Constantes de layout ──────────────────────────────────────────────────────
-
 const ICONS_PER_PAGE = 20;
 const ICON_COLS = 5;
 const ICON_ROW_GAP = 10;
 
 /**
- * Padding horizontal total padrão externo ao componente (em px).
- * Corresponde a: scroll horizontal (24 × 2) + padding interno do card (16 × 2) = 80.
- * Ajuste via prop `containerPadding` quando o contexto de uso tiver padding diferente.
+ * Default total horizontal padding outside the component (in px).
+ * Corresponds to: horizontal scroll (24 × 2) + inner card padding (16 × 2) = 80.
+ * Adjust via the `containerPadding` prop when the usage context has different padding.
  */
 const DEFAULT_CONTAINER_PADDING = 80;
-
-// ─── Sub-componentes (colocalizados, não exportados) ──────────────────────────
 
 interface AnimatedPageDotProps {
   isActive: boolean;
@@ -105,21 +101,19 @@ function AnimatedIconItem({
   );
 }
 
-// ─── Componente principal ──────────────────────────────────────────────────────
-
 export interface IconPickerGridProps {
-  /** Ícone atualmente selecionado (nome Feather). */
+  /** Currently selected icon (Feather name). */
   selectedIcon: string;
-  /** Chamado ao selecionar ou trocar um ícone. */
+  /** Called when an icon is selected or changed. */
   onSelectIcon: (icon: string) => void;
-  /** Cor de destaque usada no ícone selecionado e nos dots de paginação. */
+  /** Accent color used on the selected icon and pagination dots. */
   selectedColor: string;
-  /** Paleta de cores do tema atual (dark ou light). */
+  /** Color palette for the current theme (dark or light). */
   colors: typeof darkColors | typeof lightColors;
   /**
-   * Soma dos paddings horizontais externos ao componente (em px).
-   * Usado para calcular o tamanho correto de cada célula da grade.
-   * Padrão: `80` (scroll: 24 × 2 + card: 16 × 2).
+   * Sum of external horizontal paddings around the component (in px).
+   * Used to calculate the proper size of each grid cell.
+   * Default: `80` (scroll: 24 × 2 + card: 16 × 2).
    */
   containerPadding?: number;
 }
@@ -127,13 +121,13 @@ export interface IconPickerGridProps {
 /**
  * `IconPickerGrid`
  *
- * Grade paginada de ícones Feather com animação de slide/fade entre páginas
- * e feedback bounce ao selecionar um ícone.
+ * Paginated Feather icon grid with slide/fade animation between pages
+ * and bounce feedback when selecting an icon.
  *
- * - Ícones: fixos em `CATEGORY_ICONS` de `utils/categoryConstants`
- * - Layout: 5 colunas × 4 linhas = 20 ícones por página
- * - Tamanho das células: calculado via `useWindowDimensions` menos `containerPadding`
- * - Navegação: setas (`ActionButton`) com dots de paginação animados
+ * - Icons: fixed to `CATEGORY_ICONS` from `utils/categoryConstants`
+ * - Layout: 5 columns × 4 rows = 20 icons per page
+ * - Cell size: calculated via `useWindowDimensions` minus `containerPadding`
+ * - Navigation: arrows (`ActionButton`) with animated pagination dots
  *
  * @example
  * ```tsx
@@ -145,7 +139,7 @@ export interface IconPickerGridProps {
  * />
  * ```
  *
- * Para contextos com padding diferente do padrão (ex: tela sem ScrollView com padding 24):
+ * For contexts with non-default padding (e.g., screen without ScrollView with padding 24):
  * ```tsx
  * <IconPickerGrid
  *   selectedIcon={selectedIcon}
@@ -204,7 +198,6 @@ export function IconPickerGrid({
     transform: [{ translateX: iconPageSlide.value }],
   }));
 
-  // Anima entrada após React re-renderizar com o novo conteúdo — sem flicker
   useEffect(() => {
     if (prevPageRef.current === currentIconPage) return;
     const direction = currentIconPage > prevPageRef.current ? 1 : -1;
@@ -239,7 +232,6 @@ export function IconPickerGrid({
       className="rounded-2xl"
       style={{ backgroundColor: colors.cardBackground, overflow: 'hidden' }}
     >
-      {/* Grade animada — linhas fixas de ICON_COLS colunas */}
       <Animated.View style={[{ padding: 16 }, iconPageAnimStyle]}>
         {iconRows.map((row, rowIdx) => (
           <View
@@ -265,7 +257,6 @@ export function IconPickerGrid({
         ))}
       </Animated.View>
 
-      {/* Controles de paginação */}
       <View className="flex-row items-center justify-between px-4 pb-4 pt-2">
         <ActionButton
           icon="chevron-left"
@@ -294,8 +285,6 @@ export function IconPickerGrid({
     </View>
   );
 }
-
-// ─── ColorPickerCarousel ──────────────────────────────────────────────────────
 
 interface AnimatedColorItemProps {
   color: string;

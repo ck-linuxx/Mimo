@@ -24,8 +24,8 @@ import type { ThemeValue } from 'db/schema';
 import type { Account, Card } from 'types';
 import { SPRING_BOUNCE, SPRING_MODAL } from 'constants/animations';
 import { EntityIcon } from 'components/bank/BankLogo';
-
-// ─── ConfigCard ───────────────────────────────────────────────────────────────
+import Constants from 'expo-constants';
+import { LATEST_CHANGELOG, formatChangelogDate } from 'constants/changelog';
 
 interface ConfigCardProps {
   icon: React.ComponentProps<typeof Feather>['name'];
@@ -106,8 +106,6 @@ function ConfigCard({
   );
 }
 
-// ─── MenuItem ─────────────────────────────────────────────────────────────────
-
 interface MenuItemProps {
   icon: React.ComponentProps<typeof Feather>['name'];
   title: string;
@@ -167,9 +165,7 @@ function MenuItem({
           <View
             className="mr-2 rounded-full px-2.5 py-0.5"
             style={{ backgroundColor: colors.primaryGold }}>
-            <Text
-              className="text-xs font-bold"
-              style={{ color: colors.primaryGoldContrast }}>
+            <Text className="text-xs font-bold" style={{ color: colors.primaryGoldContrast }}>
               {badgeCount}
             </Text>
           </View>
@@ -183,8 +179,6 @@ function MenuItem({
     </TouchableOpacity>
   );
 }
-
-// ─── ThemeToggle ──────────────────────────────────────────────────────────────
 
 function ThemeToggle() {
   const { theme, setAppTheme } = useTheme();
@@ -251,8 +245,6 @@ function ThemeToggle() {
   );
 }
 
-// ─── AccountCard ──────────────────────────────────────────────────────────────
-
 function AccountCard({ item }: { item: Account }) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -285,11 +277,7 @@ function AccountCard({ item }: { item: Account }) {
         <View
           className="mr-3 h-10 w-10 items-center justify-center rounded-xl"
           style={{ backgroundColor: accentColor + '20' }}>
-          <EntityIcon
-            icon={item.icon}
-            size={22}
-            color={accentColor}
-          />
+          <EntityIcon icon={item.icon} size={22} color={accentColor} />
         </View>
         <View className="flex-1">
           <Text
@@ -313,8 +301,6 @@ function AccountCard({ item }: { item: Account }) {
   );
 }
 
-// ─── CreditCardItem ───────────────────────────────────────────────────────────
-
 function CreditCardItem({ item, pendingAmount }: { item: Card; pendingAmount: number }) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -335,10 +321,11 @@ function CreditCardItem({ item, pendingAmount }: { item: Card; pendingAmount: nu
     item.creditLimit != null ? Math.max(0, item.creditLimit - pendingAmount) : null;
 
   const availableColor = (() => {
-    if (availableLimit == null || item.creditLimit == null || item.creditLimit <= 0) return colors.textSecondary;
+    if (availableLimit == null || item.creditLimit == null || item.creditLimit <= 0)
+      return colors.textSecondary;
     const ratio = availableLimit / item.creditLimit;
-    if (ratio <= 0.10) return colors.expenseColor;
-    if (ratio <= 0.30) return '#F97316';
+    if (ratio <= 0.1) return colors.expenseColor;
+    if (ratio <= 0.3) return '#F97316';
     return colors.incomeColor;
   })();
 
@@ -355,12 +342,7 @@ function CreditCardItem({ item, pendingAmount }: { item: Card; pendingAmount: nu
         <View
           className="mr-3 h-10 w-10 items-center justify-center rounded-xl"
           style={{ backgroundColor: accentColor + '20' }}>
-          <EntityIcon
-            icon={item.icon}
-            size={22}
-            color={accentColor}
-            fallback="credit-card"
-          />
+          <EntityIcon icon={item.icon} size={22} color={accentColor} fallback="credit-card" />
         </View>
         <View className="flex-1">
           <Text
@@ -376,7 +358,7 @@ function CreditCardItem({ item, pendingAmount }: { item: Card; pendingAmount: nu
           ) : null}
         </View>
         {availableLimit != null ? (
-          <View className="items-end mr-2">
+          <View className="mr-2 items-end">
             <Text className="text-sm font-bold" style={{ color: availableColor }}>
               {formatCurrency(availableLimit)}
             </Text>
@@ -391,8 +373,6 @@ function CreditCardItem({ item, pendingAmount }: { item: Card; pendingAmount: nu
   );
 }
 
-// ─── SectionLabel ─────────────────────────────────────────────────────────────
-
 function SectionLabel({ label }: { label: string }) {
   return (
     <Text className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
@@ -400,8 +380,6 @@ function SectionLabel({ label }: { label: string }) {
     </Text>
   );
 }
-
-// ─── Main screen ─────────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
   const { theme } = useTheme();
@@ -421,7 +399,8 @@ export default function SettingsScreen() {
     loading,
   } = useSettings();
 
-  const { alertConfig, visible, hideAlert, showError, showSuccess, showInfo, showConfirm } = useCustomAlert();
+  const { alertConfig, visible, hideAlert, showError, showSuccess, showInfo, showConfirm } =
+    useCustomAlert();
   const exportData = useExportData();
 
   const { data: accountsData, loading: loadingAccounts, refetch: refetchAccounts } = useAccounts();
@@ -573,11 +552,18 @@ export default function SettingsScreen() {
 
   const menuItems = [
     {
-      icon: 'refresh-cw' as const,
-      title: 'Integração Pluggy',
-      subtitle: 'Credenciais Open Finance e conexões bancárias',
+      icon: 'trending-up' as const,
+      title: 'Investimentos',
+      subtitle: 'Carteira consolidada, cotações e relatórios',
       accentColor: colors.primaryGold,
-      onPress: () => router.push('/pluggySettings'),
+      onPress: () => router.push('/investments'),
+    },
+    {
+      icon: 'link' as const,
+      title: 'Integrações',
+      subtitle: 'Pluggy (Open Finance) e brapi (mercado)',
+      accentColor: colors.primaryGold,
+      onPress: () => router.push('/integrations'),
       badgeCount: pluggyPendingCount,
     },
     {
@@ -630,22 +616,23 @@ export default function SettingsScreen() {
       subtitle: 'Informações sobre o Mimo',
       accentColor: colors.incomeColor,
       onPress: () =>
-        showInfo('Mimo', 'Versão 1.0.0\n\nSeu aplicativo de controle financeiro pessoal.'),
+        showInfo(
+          'Mimo',
+          `Versão ${Constants.expoConfig?.version ?? '-'}\n\nNovidades (${formatChangelogDate(LATEST_CHANGELOG.date)}):\n${LATEST_CHANGELOG.message}`
+        ),
     },
   ];
 
   return (
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
-      maxWidth={isNotebookMode ? 960 : formMaxWidth ?? 720}
-    >
+      maxWidth={isNotebookMode ? 960 : (formMaxWidth ?? 720)}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: isNotebookMode ? 24 : 20,
           paddingBottom: tabBarPadding + 16,
         }}>
-        {/* Header */}
         <View className="pb-6 pt-4">
           <Text className="mb-1 text-2xl font-bold" style={{ color: colors.textPrimary }}>
             Configurações
@@ -655,10 +642,8 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
-        {/* Appearance */}
         <ThemeToggle />
 
-        {/* Accounts / Cards */}
         <View className="mb-3 rounded-2xl bg-light-card-background p-4 dark:bg-dark-card-background">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="text-lg font-bold text-light-text-primary dark:text-dark-text-primary">
@@ -675,7 +660,6 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Tabs */}
           <View className="mb-4 flex-row gap-2">
             {[
               { key: 'accounts' as const, label: 'Contas' },
@@ -704,48 +688,51 @@ export default function SettingsScreen() {
             })}
           </View>
 
-          {/* Tab content */}
-          {activeTab === 'accounts' ? (
-            loadingAccounts ? (
-              <View className="items-center py-6">
-                <ActivityIndicator color={colors.primaryGold} />
-              </View>
-            ) : accountsData.length === 0 ? (
-              <View className="items-center py-6">
-                <Feather name="credit-card" size={32} color={colors.disabled} />
-                <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
-                  Nenhuma conta cadastrada
-                </Text>
-              </View>
-            ) : (
-              accountsData.map((account) => <AccountCard key={account.id} item={account} />)
-            )
-          ) : loadingCards ? (
+          {activeTab === 'accounts' && loadingAccounts && (
             <View className="items-center py-6">
               <ActivityIndicator color={colors.primaryGold} />
             </View>
-          ) : cardsData.length === 0 ? (
+          )}
+          {activeTab === 'accounts' && !loadingAccounts && accountsData.length === 0 && (
+            <View className="items-center py-6">
+              <Feather name="credit-card" size={32} color={colors.disabled} />
+              <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                Nenhuma conta cadastrada
+              </Text>
+            </View>
+          )}
+          {activeTab === 'accounts' &&
+            !loadingAccounts &&
+            accountsData.length > 0 &&
+            accountsData.map((account) => <AccountCard key={account.id} item={account} />)}
+
+          {activeTab !== 'accounts' && loadingCards && (
+            <View className="items-center py-6">
+              <ActivityIndicator color={colors.primaryGold} />
+            </View>
+          )}
+          {activeTab !== 'accounts' && !loadingCards && cardsData.length === 0 && (
             <View className="items-center py-6">
               <Feather name="credit-card" size={32} color={colors.disabled} />
               <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
                 Nenhum cartão cadastrado
               </Text>
             </View>
-          ) : (
+          )}
+          {activeTab !== 'accounts' &&
+            !loadingCards &&
+            cardsData.length > 0 &&
             cardsData.map((card) => (
               <CreditCardItem
                 key={card.id}
                 item={card}
                 pendingAmount={cardsPending.get(card.id) ?? 0}
               />
-            ))
-          )}
+            ))}
         </View>
 
-        {/* Settings Cards & Options: 2 por linha em tablet landscape (notebook mode), 1 coluna em celular */}
         {isNotebookMode ? (
           <>
-            {/* Linha 1 de configurações: Biometria e Notificações */}
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <ConfigCard
@@ -778,7 +765,6 @@ export default function SettingsScreen() {
               </View>
             </View>
 
-            {/* Linha 2: Comprovante de Pagamento e Primeiro item de Menu (Importar) */}
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <ConfigCard
@@ -797,25 +783,19 @@ export default function SettingsScreen() {
               </View>
             </View>
 
-            {/* Linhas subsequentes do menu agrupadas de 2 em 2 */}
             {Array.from({ length: Math.ceil((menuItems.length - 1) / 2) }).map((_, i) => {
               const item1 = menuItems[1 + i * 2];
               const item2 = menuItems[2 + i * 2];
               return (
                 <View key={i} className="flex-row gap-3">
-                  <View className="flex-1">
-                    {item1 && <MenuItem {...item1} />}
-                  </View>
-                  <View className="flex-1">
-                    {item2 && <MenuItem {...item2} />}
-                  </View>
+                  <View className="flex-1">{item1 && <MenuItem {...item1} />}</View>
+                  <View className="flex-1">{item2 && <MenuItem {...item2} />}</View>
                 </View>
               );
             })}
           </>
         ) : (
           <>
-            {/* Security */}
             <ConfigCard
               icon="lock"
               title="Autenticação Biométrica"
@@ -832,7 +812,6 @@ export default function SettingsScreen() {
               loading={loading}
             />
 
-            {/* Notifications */}
             <ConfigCard
               icon="bell"
               title="Lembretes de Vencimento"
@@ -844,7 +823,6 @@ export default function SettingsScreen() {
               loading={loading}
             />
 
-            {/* Receipt */}
             <ConfigCard
               icon="file-text"
               title="Comprovante de Pagamento"
@@ -856,7 +834,6 @@ export default function SettingsScreen() {
               loading={loading}
             />
 
-            {/* Actions */}
             {menuItems.map((item, index) => (
               <MenuItem key={index} {...item} />
             ))}

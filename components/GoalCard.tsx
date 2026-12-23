@@ -12,8 +12,6 @@ import { GoalStatusEnum } from 'types/financialGoal';
 import type { FinancialGoal } from 'types/financialGoal';
 import { SPRING_BOUNCE } from 'constants/animations';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function formatBRL(value: number): string {
   return value.toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
@@ -29,18 +27,14 @@ function formatDeadline(timestamp: number): string {
   });
 }
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface GoalCardProps {
   item: FinancialGoal;
   onPress: () => void;
-  /** Exibe botões de editar e cancelar ao lado do card */
+  /** Shows edit and cancel buttons on the side of the card */
   showActions?: boolean;
   onEdit?: () => void;
   onCancel?: () => void;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function GoalCard({
   item,
@@ -80,9 +74,7 @@ export function GoalCard({
       <Animated.View
         className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-4 mb-3"
         style={[animStyle, { borderWidth: 1, borderColor: colors.borderColor }]}>
-        {/* Linha principal: ícone + dados + ações */}
         <View className="flex-row items-start gap-3">
-          {/* Ícone */}
           <View
             className="w-16 h-16 rounded-xl items-center justify-center shrink-0"
             style={{ backgroundColor: accentColor + '20' }}>
@@ -93,7 +85,6 @@ export function GoalCard({
             />
           </View>
 
-          {/* Texto central */}
           <View className="flex-1">
             <View className="flex-row items-center gap-2 mb-0.5">
               <Text
@@ -132,7 +123,6 @@ export function GoalCard({
             ) : null}
           </View>
 
-          {/* Ações */}
           {showActions && (
             <View className="flex-row gap-1 shrink-0">
               {onEdit && (
@@ -157,7 +147,6 @@ export function GoalCard({
           )}
         </View>
 
-        {/* Barra de progresso */}
         <View className="mt-3">
           <View
             className="rounded-full overflow-hidden"
@@ -172,7 +161,6 @@ export function GoalCard({
             />
           </View>
 
-          {/* Valores */}
           <View className="flex-row items-center justify-between mt-1.5">
             <Text className="text-sm" style={{ color: colors.textSecondary }}>
               R$ {formatBRL(item.currentAmount)}

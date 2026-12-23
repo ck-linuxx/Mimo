@@ -20,11 +20,10 @@ import { TransactionTypeEnum, TransactionStatusEnum } from 'types';
 import { formatCurrency } from 'utils/formatCurrency';
 import { Skeleton } from 'components/Skeleton';
 import { UpcomingGoalsCard } from 'components/UpcomingGoalsCard';
+import { InvestmentsHomeCard } from 'components/investments/InvestmentsHomeCard';
 
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import { ResponsiveContainer } from 'components/ResponsiveContainer';
-
-// ─── Tela ─────────────────────────────────────────────────────────────────────
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -36,20 +35,23 @@ export default function HomeScreen() {
   const { pendingCount: pluggyPendingCount, refetch: refetchPluggyBadge } = usePluggyPendingBadge();
   const { syncing: isPluggySyncing, syncNow } = usePluggySync();
 
-  // ─── Estado de paginação das transações pendentes ─────────────────────────
   const [pendingPage, setPendingPage] = useState(0);
   const [pendingPageSize, setPendingPageSize] = useState(3);
 
-  // ─── Dados ────────────────────────────────────────────────────────────────
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
 
-  const { balance: totalAccountBalance, loading: loadingBalance, refetch: refetchBalance } = useTotalBalance();
-  const { data: monthlyTransactions, loading: loadingMonthly, refetch: refetchMonthly } = useTransactions(
-    currentYear,
-    currentMonth,
-  );
+  const {
+    balance: totalAccountBalance,
+    loading: loadingBalance,
+    refetch: refetchBalance,
+  } = useTotalBalance();
+  const {
+    data: monthlyTransactions,
+    loading: loadingMonthly,
+    refetch: refetchMonthly,
+  } = useTransactions(currentYear, currentMonth);
   const {
     data: pendingTransactions,
     totalCount: pendingTotal,
@@ -63,7 +65,7 @@ export default function HomeScreen() {
       refetchMonthly();
       refetchPending();
       refetchPluggyBadge();
-    }, [refetchBalance, refetchMonthly, refetchPending, refetchPluggyBadge]),
+    }, [refetchBalance, refetchMonthly, refetchPending, refetchPluggyBadge])
   );
 
   const handlePullRefresh = useCallback(async () => {
@@ -74,7 +76,6 @@ export default function HomeScreen() {
     refetchPluggyBadge();
   }, [syncNow, refetchBalance, refetchMonthly, refetchPending, refetchPluggyBadge]);
 
-  // ─── Cálculos mensais ─────────────────────────────────────────────────────
   const { totalReceitas, totalDespesas } = useMemo(() => {
     let receitas = 0;
     let despesas = 0;
@@ -90,7 +91,6 @@ export default function HomeScreen() {
     return { totalReceitas: receitas, totalDespesas: despesas };
   }, [monthlyTransactions]);
 
-  // ─── Dados do donut — despesas do mês agrupadas por categoria ─────────────
   const donutData = useMemo<DonutChartDataItem[]>(() => {
     const map = new Map<string, DonutChartDataItem>();
     for (const t of monthlyTransactions) {
@@ -117,28 +117,27 @@ export default function HomeScreen() {
   const balanceIcon: React.ComponentProps<typeof Feather>['name'] =
     monthlyBalance >= 0 ? 'trending-up' : 'trending-down';
 
-  // ─── Blocos de conteúdo reutilizáveis ───────────────────────────────────────
-  const renderBalanceCard = (isColumns = false) => (
+  const renderBalanceCard = (isColumns = false) =>
     loadingMonthly ? (
-      <Skeleton height={isColumns ? 88 : 80} borderRadius={16} style={isColumns ? { flex: 1 } : { marginBottom: 16 }} />
+      <Skeleton
+        height={isColumns ? 88 : 80}
+        borderRadius={16}
+        style={isColumns ? { flex: 1 } : { marginBottom: 16 }}
+      />
     ) : (
       <InfoCard className={isColumns ? '' : 'mb-4'} columns={isColumns ? 3 : undefined}>
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
             <View
-              className="w-12 h-12 rounded-xl items-center justify-center"
-              style={{ backgroundColor: `${balanceColor}18` }}
-            >
+              className="h-12 w-12 items-center justify-center rounded-xl"
+              style={{ backgroundColor: `${balanceColor}18` }}>
               <Feather name="dollar-sign" size={24} color={balanceColor} />
             </View>
             <View>
-              <Text className="text-light-text-secondary dark:text-dark-text-secondary text-sm font-medium mb-0.5">
+              <Text className="mb-0.5 text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary">
                 Resultado do Mês
               </Text>
-              <Text
-                className="text-2xl font-bold"
-                style={{ color: balanceColor }}
-              >
+              <Text className="text-2xl font-bold" style={{ color: balanceColor }}>
                 {formatCurrency(monthlyBalance)}
               </Text>
             </View>
@@ -153,68 +152,60 @@ export default function HomeScreen() {
           </View>
         </View>
       </InfoCard>
-    )
-  );
+    );
 
-  const renderIncomeCard = (columns = 2) => (
+  const renderIncomeCard = (columns = 2) =>
     loadingMonthly ? (
       <Skeleton height={88} borderRadius={16} style={{ flex: 1 }} />
     ) : (
       <InfoCard columns={columns}>
-        <View className="flex-row items-center gap-2 mb-2">
+        <View className="mb-2 flex-row items-center gap-2">
           <View
-            className="w-8 h-8 rounded-lg items-center justify-center"
-            style={{ backgroundColor: `${colors.incomeColor}20` }}
-          >
+            className="h-8 w-8 items-center justify-center rounded-lg"
+            style={{ backgroundColor: `${colors.incomeColor}20` }}>
             <Feather name="trending-up" size={16} color={colors.incomeColor} />
           </View>
-          <Text className="text-light-text-secondary dark:text-dark-text-secondary text-sm font-medium">
+          <Text className="text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary">
             Receitas
           </Text>
         </View>
-        <Text className="font-bold text-lg" style={{ color: colors.incomeColor }}>
+        <Text className="text-lg font-bold" style={{ color: colors.incomeColor }}>
           {formatCurrency(totalReceitas)}
         </Text>
       </InfoCard>
-    )
-  );
+    );
 
-  const renderExpenseCard = (columns = 2) => (
+  const renderExpenseCard = (columns = 2) =>
     loadingMonthly ? (
       <Skeleton height={88} borderRadius={16} style={{ flex: 1 }} />
     ) : (
       <InfoCard columns={columns}>
-        <View className="flex-row items-center gap-2 mb-2">
+        <View className="mb-2 flex-row items-center gap-2">
           <View
-            className="w-8 h-8 rounded-lg items-center justify-center"
-            style={{ backgroundColor: `${colors.expenseColor}20` }}
-          >
+            className="h-8 w-8 items-center justify-center rounded-lg"
+            style={{ backgroundColor: `${colors.expenseColor}20` }}>
             <Feather name="trending-down" size={16} color={colors.expenseColor} />
           </View>
-          <Text className="text-light-text-secondary dark:text-dark-text-secondary text-sm font-medium">
+          <Text className="text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary">
             Despesas
           </Text>
         </View>
-        <Text className="font-bold text-lg" style={{ color: colors.expenseColor }}>
+        <Text className="text-lg font-bold" style={{ color: colors.expenseColor }}>
           {formatCurrency(totalDespesas)}
         </Text>
       </InfoCard>
-    )
-  );
+    );
 
   const renderDonutSection = () => (
     <View className="mb-4">
-      <Text className="text-light-text-secondary dark:text-dark-text-secondary text-base font-semibold mb-3">
+      <Text className="mb-3 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary">
         Despesas por Categoria
       </Text>
       {loadingMonthly ? (
         <Skeleton height={312} borderRadius={16} />
       ) : (
         <InfoCard>
-          <DonutChart
-            data={donutData}
-            emptyText="Nenhuma despesa registrada este mês"
-          />
+          <DonutChart data={donutData} emptyText="Nenhuma despesa registrada este mês" />
         </InfoCard>
       )}
     </View>
@@ -222,16 +213,25 @@ export default function HomeScreen() {
 
   const renderGoalsSection = () => (
     <View className="mb-4">
-      <Text className="text-light-text-secondary dark:text-dark-text-secondary text-base font-semibold mb-3">
+      <Text className="mb-3 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary">
         Próximas Metas
       </Text>
       <UpcomingGoalsCard />
     </View>
   );
 
+  const renderInvestmentsSection = () => (
+    <View className="mb-4">
+      <Text className="mb-3 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary">
+        Investimentos
+      </Text>
+      <InvestmentsHomeCard />
+    </View>
+  );
+
   const renderPendingSection = () => (
     <View className="mb-4">
-      <Text className="text-light-text-secondary dark:text-dark-text-secondary text-base font-semibold mb-3">
+      <Text className="mb-3 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary">
         Transações Pendentes
       </Text>
       <PaginatedList
@@ -279,8 +279,7 @@ export default function HomeScreen() {
             tintColor={colors.primaryGold}
             colors={[colors.primaryGold]}
           />
-        }
-      >
+        }>
         <ResponsiveContainer type="content">
           {pluggyPendingCount > 0 && (
             <TouchableOpacity
@@ -313,9 +312,7 @@ export default function HomeScreen() {
                 <View
                   className="rounded-full px-2.5 py-0.5"
                   style={{ backgroundColor: colors.primaryGold }}>
-                  <Text
-                    className="text-xs font-bold"
-                    style={{ color: colors.primaryGoldContrast }}>
+                  <Text className="text-xs font-bold" style={{ color: colors.primaryGoldContrast }}>
                     {pluggyPendingCount}
                   </Text>
                 </View>
@@ -324,9 +321,8 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
 
-          {/* ── Resumo de Saldo, Receitas e Despesas ─────────────────────────── */}
           {isTablet ? (
-            <View className="flex-row gap-3 mb-4">
+            <View className="mb-4 flex-row gap-3">
               {renderBalanceCard(true)}
               {renderIncomeCard(3)}
               {renderExpenseCard(3)}
@@ -334,28 +330,27 @@ export default function HomeScreen() {
           ) : (
             <>
               {renderBalanceCard(false)}
-              <View className="flex-row gap-3 mb-4">
+              <View className="mb-4 flex-row gap-3">
                 {renderIncomeCard(2)}
                 {renderExpenseCard(2)}
               </View>
             </>
           )}
 
-          {/* ── Conteúdo Principal: 2 Colunas em Tablet, 1 Coluna em Celular ─── */}
           {isTablet ? (
-            <View className="flex-row gap-4 items-start">
+            <View className="flex-row items-start gap-4">
               <View className="flex-1">
                 {renderDonutSection()}
                 {renderGoalsSection()}
+                {renderInvestmentsSection()}
               </View>
-              <View className="flex-1">
-                {renderPendingSection()}
-              </View>
+              <View className="flex-1">{renderPendingSection()}</View>
             </View>
           ) : (
             <>
               {renderDonutSection()}
               {renderGoalsSection()}
+              {renderInvestmentsSection()}
               {renderPendingSection()}
             </>
           )}
@@ -364,4 +359,3 @@ export default function HomeScreen() {
     </ScreenWrapper>
   );
 }
-

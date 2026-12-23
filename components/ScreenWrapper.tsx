@@ -7,17 +7,17 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 
 /**
- * Altura total que a tab bar flutuante ocupa a partir do fundo da tela:
+ * Total height the floating tab bar occupies from the bottom of the screen:
  *   height: 70  +  marginBottom: 16  +  buffer: 16  = 102
- * Use como paddingBottom no contentContainerStyle de ScrollViews/FlatLists
- * dentro de telas que exibem a tab bar.
+ * Use as paddingBottom in contentContainerStyle of ScrollViews/FlatLists
+ * inside screens that display the tab bar.
  */
 export const TAB_BAR_HEIGHT = 102;
 
 /**
- * Retorna o paddingBottom ideal para telas com abas.
- * Em celulares e tablet portrait (onde a barra fica na base), retorna TAB_BAR_HEIGHT (102).
- * Em tablets na horizontal (notebook mode, onde a barra fica na lateral esquerda), retorna um espaçamento limpo padrão (24).
+ * Returns the ideal paddingBottom for tabbed screens.
+ * On phones and portrait tablets (where the bar sits at the bottom), returns TAB_BAR_HEIGHT (102).
+ * On landscape tablets (notebook mode, where the bar sits on the left side), returns a clean default spacing (24).
  */
 export function useTabBarPadding(defaultPadding = 24): number {
   const { isNotebookMode } = useBreakpoint();
@@ -29,17 +29,17 @@ interface ScreenWrapperProps {
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   /**
-   * Se informado, limita a largura máxima do container interno e o centraliza em tablets.
+   * If provided, constrains the inner container's maximum width and centers it on tablets.
    */
   maxWidth?: number;
 }
 
 /**
- * Wrapper universal para telas. Aplica o padding correto da status bar (top)
- * via useSafeAreaInsets, garantindo que o conteúdo não fique sobreposto.
+ * Universal screen wrapper. Applies the proper status bar top padding
+ * via useSafeAreaInsets, ensuring content is not overlapped.
  *
- * Para evitar que o conteúdo roleável fique sob a tab bar flutuante,
- * adicione `paddingBottom: TAB_BAR_HEIGHT` no contentContainerStyle do ScrollView.
+ * To prevent scrollable content from sitting under the floating tab bar,
+ * add `paddingBottom: TAB_BAR_HEIGHT` to the ScrollView's contentContainerStyle.
  */
 export function ScreenWrapper({ children, style, contentStyle, maxWidth }: ScreenWrapperProps) {
   const insets = useSafeAreaInsets();

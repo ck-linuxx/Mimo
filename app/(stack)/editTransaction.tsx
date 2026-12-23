@@ -40,7 +40,6 @@ import type { Attachment, EditScope, AttachmentLocal } from 'types';
 import { FREQUENCY_OPTIONS } from 'utils/transactionLabels';
 import { buildFormPatch } from 'utils/buildFormPatch';
 
-// ─── Animation constants ──────────────────────────────────────────────────────
 const SPRING_MODAL = { damping: 55, stiffness: 700 } as const;
 
 const getFieldError = (error: unknown): string => {
@@ -48,8 +47,6 @@ const getFieldError = (error: unknown): string => {
   if (error && typeof error === 'object' && 'message' in error) return String((error as { message: unknown }).message);
   return '';
 };
-
-// ─── Form ─────────────────────────────────────────────────────────────────────
 
 interface EditFormValues {
   amount: number;
@@ -66,8 +63,6 @@ const formSchema = z.object({
   status: z.enum(TransactionStatusEnum),
   isSubscription: z.boolean(),
 });
-
-// ─── Tela ─────────────────────────────────────────────────────────────────────
 
 export default function EditTransactionScreen() {
   const { theme } = useTheme();
@@ -100,7 +95,6 @@ export default function EditTransactionScreen() {
   const isInstallment  = params.paymentType === GroupTypeEnum.Installment;
   const isRecurring    = params.paymentType === GroupTypeEnum.Recurring;
 
-  // Scope selector
   const scopeOptions: { value: EditScope; label: string; description: string }[] = [
     { value: 'only_this',        label: 'Apenas esta',     description: 'Edita somente a transação atual' },
     { value: 'from_this_forward', label: 'Esta e futuras', description: 'Edita esta e as próximas do grupo' },
@@ -111,7 +105,6 @@ export default function EditTransactionScreen() {
     (params.preSelectedScope as EditScope | undefined) ?? 'only_this',
   );
 
-  // New attachments to add
   const [newAttachments, setNewAttachments] = useState<AttachmentLocal[]>([]);
 
   const { mutate: editTransaction, loading: saving } = useEditTransaction();
@@ -186,7 +179,6 @@ export default function EditTransactionScreen() {
         return;
       }
 
-      // Bulk scope: montar patch apenas com campos alterados
       const fieldMeta = form.store.state.fieldMeta as Record<string, { isDefaultValue: boolean }>;
       const patch = buildFormPatch(fieldMeta, value as unknown as Record<string, unknown>);
 
@@ -239,7 +231,6 @@ export default function EditTransactionScreen() {
 
   const isIncome = params.currentType === TransactionTypeEnum.Income;
 
-  // ─── Viewer & action sheet ────────────────────────────────────────────────────
   const [viewerAttachment, setViewerAttachment] = useState<Attachment | null>(null);
   const [actionSheetAttachment, setActionSheetAttachment] = useState<Attachment | null>(null);
 
@@ -331,7 +322,6 @@ export default function EditTransactionScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="relative flex-row items-center justify-between px-4 py-4">
         <ActionButton icon="arrow-left" onPress={() => router.back()} />
         <View
@@ -362,7 +352,6 @@ export default function EditTransactionScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 20, paddingBottom: TAB_BAR_HEIGHT, gap: 20 }}>
-        {/* Scope — only when hasGroup */}
         {hasGroup && (
           <View>
             <Text
@@ -422,7 +411,6 @@ export default function EditTransactionScreen() {
           </View>
         )}
 
-        {/* Valor */}
         <form.Field name="amount">
           {(field) => (
             <View>
@@ -460,7 +448,6 @@ export default function EditTransactionScreen() {
           )}
         </form.Field>
 
-        {/* Nome */}
         <form.Field name="description">
           {(field) => (
             <View>
@@ -495,7 +482,6 @@ export default function EditTransactionScreen() {
           )}
         </form.Field>
 
-        {/* Data */}
         <form.Field name="date">
           {(field) => (
             <View>
@@ -511,7 +497,6 @@ export default function EditTransactionScreen() {
           )}
         </form.Field>
 
-        {/* Status */}
         <form.Field name="status">
           {(field) => (
             <View>
@@ -586,7 +571,6 @@ export default function EditTransactionScreen() {
           )}
         </form.Field>
 
-        {/* Assinatura */}
         {params.paymentType === 'recurring' && (
           <form.Field name="isSubscription">
             {(field) => (
@@ -636,7 +620,6 @@ export default function EditTransactionScreen() {
           </form.Field>
         )}
 
-        {/* Informações somente-leitura */}
         <View
           style={{
             backgroundColor: colors.cardBackground,
@@ -656,7 +639,6 @@ export default function EditTransactionScreen() {
             INFORMAÇÕES FIXAS
           </Text>
 
-          {/* Categoria */}
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -682,7 +664,6 @@ export default function EditTransactionScreen() {
             <Feather name="lock" size={14} color={colors.textSecondary} />
           </View>
 
-          {/* Tipo de pagamento */}
           {(isInstallment || isRecurring) && (
             <View
               style={{
@@ -707,7 +688,6 @@ export default function EditTransactionScreen() {
           )}
         </View>
 
-        {/* Anexos existentes */}
         {existingAttachments.filter((a) => !a.isReceipt).length > 0 && (
           <View>
             <Text className="text-light-text-primary dark:text-dark-text-primary font-semibold text-[15px] mb-2">
@@ -722,7 +702,6 @@ export default function EditTransactionScreen() {
                     onPress={() => openActionSheet(att)}
                     activeOpacity={0.7}
                     className="flex-row items-center bg-light-card-background dark:bg-dark-card-background rounded-xl p-3 border border-light-border-color dark:border-dark-border-color gap-3">
-                    {/* Miniatura */}
                     <View className="w-14 h-14 rounded-[10px] overflow-hidden bg-light-icon-background dark:bg-dark-icon-background items-center justify-center">
                       {att.fileType.startsWith('image/') ? (
                         <Image
@@ -734,7 +713,6 @@ export default function EditTransactionScreen() {
                         <Feather name="file-text" size={24} color={colors.primaryGold} />
                       )}
                     </View>
-                    {/* Info */}
                     <View className="flex-1">
                       <Text
                         className="text-light-text-primary dark:text-dark-text-primary font-medium text-sm"
@@ -745,7 +723,6 @@ export default function EditTransactionScreen() {
                         {(att.fileSize / 1024).toFixed(0)} KB
                       </Text>
                     </View>
-                    {/* Botões: menu + excluir */}
                     <View className="flex-row items-center gap-2">
                       <TouchableOpacity
                         onPress={() => deleteAttachment(att.id)}
@@ -764,7 +741,6 @@ export default function EditTransactionScreen() {
           </View>
         )}
 
-        {/* Novos anexos */}
         <Text className="text-base font-semibold" style={{ color: colors.textPrimary }}>
           Adicionar Anexos
         </Text>
@@ -783,7 +759,6 @@ export default function EditTransactionScreen() {
           />
         </View>
 
-        {/* Salvar */}
         <AppButton
           label={saving ? 'Salvando...' : 'Salvar Alterações'}
           onPress={() => form.handleSubmit()}
@@ -805,7 +780,6 @@ export default function EditTransactionScreen() {
         />
       )}
 
-      {/* Visualizador de anexo */}
       {viewerAttachment && (
         <AttachmentViewer
           attachment={viewerAttachment}
@@ -814,7 +788,6 @@ export default function EditTransactionScreen() {
         />
       )}
 
-      {/* Action sheet de anexo */}
       <Modal
         visible={actionSheetAttachment !== null}
         transparent
@@ -830,7 +803,6 @@ export default function EditTransactionScreen() {
           <Animated.View
             className="bg-light-card-background dark:bg-dark-card-background rounded-t-3xl p-6 pb-10"
             style={sheetStyle}>
-            {/* Cabeçalho: info do arquivo */}
             <View className="flex-row items-center gap-3 mb-5">
               <View className="w-12 h-12 rounded-[10px] overflow-hidden bg-light-icon-background dark:bg-dark-icon-background items-center justify-center">
                 {actionSheetAttachment?.fileType.startsWith('image/') ? (
@@ -864,9 +836,7 @@ export default function EditTransactionScreen() {
                 <Feather name="x" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
-            {/* Ações */}
             <View className="gap-2">
-              {/* Visualizar */}
               <TouchableOpacity
                 onPress={handleActionView}
                 activeOpacity={0.7}
@@ -878,7 +848,6 @@ export default function EditTransactionScreen() {
                   Visualizar
                 </Text>
               </TouchableOpacity>
-              {/* Baixar */}
               <TouchableOpacity
                 onPress={handleActionDownload}
                 activeOpacity={0.7}
@@ -890,7 +859,6 @@ export default function EditTransactionScreen() {
                   Baixar
                 </Text>
               </TouchableOpacity>
-              {/* Compartilhar */}
               <TouchableOpacity
                 onPress={handleActionShare}
                 activeOpacity={0.7}

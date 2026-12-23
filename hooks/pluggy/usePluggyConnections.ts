@@ -24,7 +24,7 @@ export function fetchPluggyConnectionsData() {
   };
 }
 
-/** Conexões, contas do banco e contagem de pendentes integradas com React Query. */
+/** Bank connections, accounts, and pending count integrated with React Query. */
 export function usePluggyConnections(): UsePluggyConnectionsResult {
   const query = useQuery({
     queryKey: queryKeysPluggy.connections(),

@@ -41,8 +41,6 @@ import { queryKeysPluggy } from 'constants/queryKeysPluggy';
 import { pluggyImportWindows } from 'db/schema';
 import type { BankAccount, PluggyImportWindow } from 'db/schema';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function errorMessage(e: unknown): string {
   if (e instanceof PluggyError) return e.message;
   return e instanceof Error ? e.message : 'Ocorreu um erro inesperado.';
@@ -65,8 +63,6 @@ function SectionTitle({ children }: { children: string }) {
     </Text>
   );
 }
-
-// ─── Tela ─────────────────────────────────────────────────────────────────────
 
 export default function PluggySettingsScreen() {
   const { theme } = useTheme();
@@ -133,7 +129,6 @@ export default function PluggySettingsScreen() {
             'Se você já conectou um banco no Meu Pluggy, informe o Item ID no campo acima e tente novamente.'
           );
         } else {
-          // Quando novas contas/cartões são importados sem mapeamento, abre no formato de modal automaticamente
           const unmapped = bankAccounts.find((b) => !b.localAccountId && !b.localCardId);
           if (unmapped) {
             setMappingTarget(unmapped);
@@ -535,6 +530,12 @@ export default function PluggySettingsScreen() {
 
               {accountsOfConnection.map((bank) => {
                 const label = targetLabel(bank);
+                const fallbackHint =
+                  bank.type === 'CREDIT'
+                    ? 'Escolha o cartão de destino'
+                    : 'Escolha a conta de destino';
+                const destinationText = label ? `Destino: ${label}` : fallbackHint;
+
                 return (
                   <TouchableOpacity
                     key={bank.id}
@@ -558,11 +559,7 @@ export default function PluggySettingsScreen() {
                         className="text-xs"
                         style={{ color: label ? colors.textSecondary : colors.expenseColor }}
                         numberOfLines={1}>
-                        {label
-                          ? `Destino: ${label}`
-                          : bank.type === 'CREDIT'
-                            ? 'Escolha o cartão de destino'
-                            : 'Escolha a conta de destino'}
+                        {destinationText}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={18} color={colors.textSecondary} />
@@ -609,7 +606,6 @@ export default function PluggySettingsScreen() {
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
       maxWidth={isNotebookMode ? (contentMaxWidth ?? 1120) : (formMaxWidth ?? 720)}>
-      {/* Header */}
       <View
         className="flex-row items-center justify-between pb-2 pt-2"
         style={{ paddingHorizontal: isNotebookMode ? 24 : 20 }}>
@@ -659,7 +655,6 @@ export default function PluggySettingsScreen() {
         )}
       </ScrollView>
 
-      {/* ── Modal: destino da conta / criação de banco com sugestão inteligente ── */}
       <BankMappingModal
         visible={mappingTarget !== null}
         bankAccount={mappingTarget}

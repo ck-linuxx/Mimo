@@ -14,6 +14,12 @@
   - **Conciliação Inteligente (Matching):** Detecta lançamentos manuais compatíveis por valor, tipo e proximidade de data para vinculação sem perda de categoria, notas ou comprovantes.
   - **Mapeamento Automático de Bancos:** Sugere automaticamente o ícone, a cor e o nome da instituição ao vincular uma nova conta ou cartão da Pluggy.
   - **Sincronização em Segundo Plano e Notificações:** Busca novos lançamentos ao abrir o app, recuperar conexão ou via *background task*, notificando sobre novos itens pendentes.
+- **Investimentos (Pluggy + brapi.dev + Investidor10):** Carteira de investimentos somente leitura, acessível pela Home (card de patrimônio) e pela tela `/investments`.
+  - **Resumo e alocação:** Patrimônio total, rendimento (quando informado pela Pluggy) e barra de alocação Renda Fixa vs. Renda Variável, com filtros (`Todos`, `Renda Fixa`, `FIIs & Ações`).
+  - **Detalhe por ativo:** Posição atual (quantidade, saldo, preço médio, lucro/prejuízo e cotação atual) e visualização incorporada dos detalhes do ativo no **Investidor10** (`WebView` no mobile / `iframe` na Web para FIIs, ações, BDRs e ETFs, com botão para abrir no navegador).
+  - **Relatórios:** Evolução estimada (3 meses) e gráfico de proventos mensais recebidos.
+  - **Modo privacidade:** Botão para ocultar todos os valores.
+  - **Token brapi opcional:** Configurado em **Integrações → brapi**; sem token, o app usa apenas os dados da Pluggy.
 - **Metas Financeiras:** Acompanhamento de objetivos com progresso visual, aportes e resgates integrados às transações.
 - **Relatórios e Gráficos Interativos:** Visão consolidada de receitas vs. despesas, gastos por categoria, conta e cartão, assinaturas ativas e provisão futura.
 - **Backup e Importação:** Exportação/importação de banco SQLite (`.db`), JSON e extratos OFX/CSV.
@@ -28,7 +34,7 @@
 - **Banco de Dados Local:** `expo-sqlite` + [Drizzle ORM](https://orm.drizzle.team) (`drizzle-kit` para migrations)
 - **Gerenciamento de Estado Assíncrono & Formulários:** `@tanstack/react-query`, `@tanstack/react-form` + `zod`
 - **Estilização & Animações:** [NativeWind](https://www.nativewind.dev) (Tailwind CSS) + `react-native-reanimated`
-- **Gráficos:** `@wuba/react-native-echarts` + `react-native-svg`
+- **Gráficos e Web:** `@wuba/react-native-echarts`, `react-native-svg` e `react-native-webview`
 - **Segurança:** `expo-secure-store` (credenciais de API criptografadas no chaveiro nativo) + `expo-local-authentication`
 - **Gerenciador de Pacotes:** [Bun](https://bun.sh)
 
@@ -84,6 +90,97 @@ bun run db:check
 
 ---
 
+## 📈 Aba de Investimentos
+
+A carteira combina a **Pluggy** (posições do usuário), a **brapi.dev** (cotações e proventos) e o **Investidor10** (página incorporada de detalhes do ativo na tela `/investmentDetail`). Nada é gravado no SQLite — os dados de API ficam em cache no React Query.
+
+### Origem dos dados
+
+```mermaid
+flowchart LR
+    subgraph Fontes
+        P[("Pluggy API<br/>/investments")]
+        B[("brapi.dev<br/>cotações, proventos")]
+        I10[("Investidor10<br/>página do ativo")]
+    end
+    subgraph Services
+        PI["services/pluggy/investments.ts<br/>(todos os Items, só ACTIVE, dedup por id)"]
+        BA["services/brapi/api.ts<br/>(cache 15 min / 24 h)"]
+    end
+    subgraph Hooks
+        H1[usePluggyInvestments]
+        H2[useBrapiAsset]
+        H3[useInvestmentsReport]
+    end
+    U["utils/investments<br/>(classifica, calcula lucro, DY, URL Investidor10)"]
+    UI["Telas: Home card, /investments,<br/>/investmentDetail, /investmentsReport"]
+    SS[("expo-secure-store<br/>Pluggy keys + brapi.token")]
+
+    SS --> PI
+    SS --> BA
+    P --> PI --> H1
+    B --> BA --> H2
+    BA --> H3
+    H1 --> U
+    H2 --> U
+    H3 --> U
+    U --> UI
+    I10 --> UI
+```
+
+### Fluxo de carregamento
+
+```mermaid
+sequenceDiagram
+    actor User as Usuário
+    participant Screen as /investments
+    participant Pluggy as Pluggy API
+    participant Brapi as brapi.dev
+    participant Utils as utils/investments
+
+    User->>Screen: Abre a aba
+    Screen->>Pluggy: Lista Items e investimentos
+    Pluggy-->>Screen: Posições (renda fixa, ações, FIIs)
+    Screen->>Utils: Normaliza e classifica (type/subtype)
+    Screen->>Brapi: Cotações dos tickers
+    alt Token válido
+        Brapi-->>Screen: Preço atual
+        Screen->>Utils: Recalcula saldo, lucro e preço médio
+    else no_token / forbidden / rate_limit
+        Brapi-->>Screen: BrapiError
+        Screen-->>User: Usa só dados da Pluggy
+    end
+    Utils-->>Screen: Resumo, alocação e lista de ativos
+    Screen-->>User: Cards, filtros e barra de alocação
+```
+
+### Relatórios (evolução e proventos)
+
+```mermaid
+flowchart TD
+    A[Ativos com ticker] --> B{Token brapi?}
+    B -- Não --> X[Bloco bloqueado + aviso]
+    B -- Sim --> C["Para cada ticker, em sequência<br/>(respeita limite do plano)"]
+    C --> D["getHistory<br/>(3 meses, cache 24 h)"]
+    C --> E["getDividendsAuto<br/>(ação / FII / fundo)"]
+    D --> F["estimateEvolution<br/>(quantidade x preço histórico)"]
+    E --> G["receivedDividends + groupByMonth"]
+    F --> H[Evolução estimada 3M]
+    G --> I[DividendsBarChart: proventos mensais]
+```
+
+### Configurando a brapi (opcional)
+
+1. Gere um token em [brapi.dev](https://brapi.dev).
+2. No app, acesse **Configurações → Integrações → brapi** e informe o token.
+3. O token fica apenas no `expo-secure-store` (`brapi.token`) e **nunca** entra em backups.
+
+> A integração com a Pluggy (seção abaixo) é pré-requisito para ver as posições.
+
+Teste via CLI: `BRAPI_TOKEN=... bun run scripts/brapi-smoke-test.ts quote PETR4`
+
+---
+
 ## 🏦 Configurando a Integração Open Finance (Pluggy)
 
 A integração com a Pluggy foi desenhada para uso pessoal no modelo *Client-Side Local-First*:
@@ -108,6 +205,7 @@ Cada módulo principal possui seu próprio arquivo `CLAUDE.md` com documentaçã
 ├── components/
 │   ├── bank/            # Catálogo de bancos brasileiros, logos SVG e BankPicker
 │   ├── charts/          # Gráficos Donut e ECharts
+│   ├── investments/     # Cards, filtros, alocação e gráfico de proventos da carteira
 │   ├── import/          # Componentes de importação de arquivos OFX/CSV/Backup
 │   ├── pluggy/          # Modais e itens da Caixa de Entrada Pluggy (BankMappingModal, ImportEditModal, etc.)
 │   └── reports/         # Cards analíticos da tela de Relatórios
@@ -116,6 +214,7 @@ Cada módulo principal possui seu próprio arquivo `CLAUDE.md` com documentaçã
 ├── drizzle/             # Arquivos SQL de migração versionados
 ├── hooks/               # Hooks de acesso a dados, responsividade (useBreakpoint) e integração Pluggy
 ├── services/
+│   ├── brapi/           # Cliente brapi.dev (cotações, histórico, proventos) e token seguro
 │   └── pluggy/          # Cliente HTTP Pluggy, autenticação, sync incremental, conciliação e background task
 ├── themes/              # Paletas Light/Dark e contexto de tema
 ├── types/               # Tipagens TypeScript e enums globais

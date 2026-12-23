@@ -52,14 +52,12 @@ export function ReviewListItem({ item, onEdit, onDelete }: ReviewListItemProps) 
       <Animated.View
         className="mb-2 flex-row items-center rounded-2xl bg-light-card-background p-3 dark:bg-dark-card-background"
         style={animStyle}>
-        {/* Date */}
         <View className="mr-3 w-12 items-center">
           <Text className="text-xs font-bold text-light-text-secondary dark:text-dark-text-secondary">
             {formatDate(finalDate)}
           </Text>
         </View>
 
-        {/* Main info */}
         <View className="mr-2 flex-1">
           <Text
             className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary"
@@ -67,7 +65,6 @@ export function ReviewListItem({ item, onEdit, onDelete }: ReviewListItemProps) 
             {finalDescription}
           </Text>
           <View className="mt-1 flex-row items-center gap-2">
-            {/* Type badge */}
             <View
               className="rounded-full px-2 py-0.5"
               style={{ backgroundColor: amountColor + '20' }}>
@@ -75,7 +72,6 @@ export function ReviewListItem({ item, onEdit, onDelete }: ReviewListItemProps) 
                 {isIncome ? 'Receita' : 'Despesa'}
               </Text>
             </View>
-            {/* Status badge */}
             <View
               className="rounded-full px-2 py-0.5"
               style={{
@@ -90,13 +86,11 @@ export function ReviewListItem({ item, onEdit, onDelete }: ReviewListItemProps) 
           </View>
         </View>
 
-        {/* Amount */}
         <Text className="mr-3 text-sm font-bold" style={{ color: amountColor }}>
           {isIncome ? '+' : '-'}
           {formatCurrency(finalAmount)}
         </Text>
 
-        {/* Actions */}
         <View className="flex-row gap-2">
           <TouchableOpacity
             onPress={onEdit}

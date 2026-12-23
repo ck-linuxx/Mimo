@@ -70,7 +70,6 @@ function InboxItemComponent({
         borderColor: selected ? colors.primaryGold : colors.borderColor,
       }}>
       <View>
-      {/* Cabeçalho: checkbox (opcional), descrição e valor */}
       <View className="flex-row items-start justify-between" style={{ gap: 10 }}>
         {selectionMode && (
           <TouchableOpacity
@@ -112,7 +111,6 @@ function InboxItemComponent({
         </View>
       </View>
 
-      {/* Chips de contexto: destino, categoria sugerida */}
       <View className="mt-2.5 flex-row flex-wrap items-center" style={{ gap: 6 }}>
         <View
           className="flex-row items-center rounded-full px-2.5 py-1"
@@ -152,7 +150,6 @@ function InboxItemComponent({
         )}
       </View>
 
-      {/* Alertas: pagamento de fatura / sugestão de vínculo / mudança no banco */}
       {isInvoicePayment && staging.reviewStatus === 'pending' && (
         <View
           className="mt-2.5 flex-row items-center rounded-xl px-3 py-2"
@@ -220,7 +217,6 @@ function InboxItemComponent({
       )}
       </View>
 
-      {/* Ações */}
       {staging.reviewStatus === 'pending' ? (
         <View className="mt-3 flex-row items-center justify-between" style={{ gap: 8 }}>
           <TouchableOpacity
@@ -286,5 +282,4 @@ function InboxItemComponent({
 }
 
 export const InboxItem = React.memo(InboxItemComponent);
-
 

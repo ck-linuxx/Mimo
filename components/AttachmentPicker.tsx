@@ -16,7 +16,7 @@ import { CustomAlert } from 'components/CustomAlert';
 import { useCustomAlert } from 'hooks/useCustomAlert';
 import type { AttachmentLocal } from 'types';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 interface AttachmentPickerProps {
   attachments: AttachmentLocal[];
@@ -182,7 +182,6 @@ export function AttachmentPicker({
 
   return (
     <View>
-      {/* Botões de seleção */}
       {!isAtLimit && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
           <TouchableOpacity
@@ -259,7 +258,6 @@ export function AttachmentPicker({
         </View>
       )}
 
-      {/* Grid de items selecionados */}
       {attachments.length > 0 && (
         <View style={{ marginTop: 8, gap: 8 }}>
           {attachments.map((item, index) => (

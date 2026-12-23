@@ -12,16 +12,12 @@ import { formatCurrency } from 'utils/formatCurrency';
 import { SPRING_BOUNCE } from 'constants/animations';
 import type { Card } from 'types/card';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface LinkedCardSummaryProps {
   card: Card;
-  /** Soma das despesas (pagas + pendentes, não canceladas) do cartão no período */
+  /** Sum of expenses (paid + pending, not canceled) on the card in the period */
   usedAmount: number;
   onPress: () => void;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSummaryProps) {
   const { theme } = useTheme();
@@ -38,8 +34,6 @@ export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSumma
   const usageRatio = totalLimit > 0 ? Math.min(1, usedAmount / totalLimit) : 0;
   const isHighUsage = usageRatio > 0.8;
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   return (
     <TouchableOpacity
       activeOpacity={1}
@@ -53,7 +47,6 @@ export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSumma
       <Animated.View
         className="bg-light-card-background dark:bg-dark-card-background rounded-2xl p-4 mb-3"
         style={[animStyle, { borderWidth: 1, borderColor: colors.borderColor }]}>
-        {/* ── Linha de cabeçalho: ícone + nome + seta ─────────────────── */}
         <View className="flex-row items-center justify-between mb-3">
           <View className="flex-row items-center gap-3 flex-1">
             <View
@@ -77,7 +70,6 @@ export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSumma
           <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </View>
 
-        {/* ── Linha de valores: limite / fechamento / vencimento ───────── */}
         <View className="flex-row justify-between mb-3">
           <View>
             <Text className="text-xs text-light-text-secondary dark:text-dark-text-secondary mb-0.5">
@@ -107,7 +99,6 @@ export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSumma
           </View>
         </View>
 
-        {/* ── Barra de uso do limite ───────────────────────────────────── */}
         <View>
           <View className="flex-row justify-between mb-1.5">
             <Text className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
@@ -126,7 +117,6 @@ export function LinkedCardSummary({ card, usedAmount, onPress }: LinkedCardSumma
             </Text>
           </View>
 
-          {/* Track da barra */}
           <View
             className="h-1.5 rounded-full overflow-hidden"
             style={{ backgroundColor: colors.borderColor }}>

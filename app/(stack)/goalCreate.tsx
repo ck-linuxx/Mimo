@@ -22,13 +22,9 @@ import { DatePickerModal } from 'components/DatePickerModal';
 import { GoalStatusEnum } from 'types/financialGoal';
 import type { FinancialGoal } from 'types/financialGoal';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function formatDateShort(d: Date): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function GoalCreateScreen() {
   const { theme } = useTheme();
@@ -149,7 +145,6 @@ export default function GoalCreateScreen() {
 
   return (
     <ScreenWrapper style={{ backgroundColor: colors.background }} maxWidth={formMaxWidth ?? 640}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-6 pb-4 pt-2">
         <ActionButton icon="chevron-left" onPress={() => router.back()} />
         <Text className="text-xl font-bold" style={{ color: colors.textPrimary }}>
@@ -163,7 +158,6 @@ export default function GoalCreateScreen() {
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
 
-        {/* Preview */}
         <View className="mb-8 items-center">
           <View
             className="mb-3 h-24 w-24 items-center justify-center rounded-3xl"
@@ -190,7 +184,6 @@ export default function GoalCreateScreen() {
           )}
         </View>
 
-        {/* Título */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Título
@@ -217,7 +210,6 @@ export default function GoalCreateScreen() {
           </View>
         </View>
 
-        {/* Descrição */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Descrição{' '}
@@ -244,7 +236,6 @@ export default function GoalCreateScreen() {
           </View>
         </View>
 
-        {/* Valor alvo */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Valor alvo
@@ -272,13 +263,11 @@ export default function GoalCreateScreen() {
           </View>
         </View>
 
-        {/* Período */}
         <View className="mb-3">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Período
           </Text>
           <View className="flex-row gap-3">
-            {/* Início */}
             <TouchableOpacity
               className="flex-1 flex-row items-center gap-2 rounded-2xl px-3"
               style={{
@@ -300,7 +289,6 @@ export default function GoalCreateScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* Término */}
             <TouchableOpacity
               className="flex-1 flex-row items-center gap-2 rounded-2xl px-3"
               style={{
@@ -324,7 +312,6 @@ export default function GoalCreateScreen() {
           </View>
         </View>
 
-        {/* Card de parcela mensal */}
         {monthlyInstallment !== null && (
           <View
             className="flex-row items-center gap-3 rounded-2xl px-4 py-3 mb-6"
@@ -347,7 +334,6 @@ export default function GoalCreateScreen() {
         )}
         {monthlyInstallment === null && <View className="mb-6" />}
 
-        {/* Cor */}
         <View className="mb-6">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Cor
@@ -359,7 +345,6 @@ export default function GoalCreateScreen() {
           />
         </View>
 
-        {/* Ícone */}
         <View className="mb-8">
           <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
             Ícone
@@ -372,7 +357,6 @@ export default function GoalCreateScreen() {
           />
         </View>
 
-        {/* Botão Criar */}
         <AppButton
           label="Criar Meta"
           loadingLabel="Criando..."

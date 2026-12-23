@@ -19,7 +19,7 @@ export interface CalendarHeatmapChartProps {
   height?: number;
   isLoading?: boolean;
   emptyText?: string;
-  /** Callback ao clicar num dia para drill-down */
+  /** Callback when clicking a day for drill-down */
   onDayClick?: (date: string) => void;
 }
 
@@ -39,14 +39,12 @@ export function CalendarHeatmapChart({
   const chartInstanceRef = useRef<ReturnType<typeof echarts.init> | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  // Mês no formato YYYY-MM para ECharts calendar
   const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
   const maxValue = useMemo(
     () => (data.length > 0 ? Math.max(...data.map((d) => d.value)) : 1),
     [data],
   );
 
-  // Gera todos os dias do mês para que os labels apareçam em todos os blocos
   const allDaysData = useMemo(() => {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const dataMap = new Map(data.map((d) => [d.date, d.value]));
@@ -67,7 +65,6 @@ export function CalendarHeatmapChart({
         borderColor: colors.borderColor,
         borderWidth: 1,
         textStyle: { color: colors.textPrimary, fontSize: 12 },
-        // SVG renderer não suporta HTML — usar texto plano
         formatter: (params: any) => {
           if (!params.value || !params.value[1]) return '';
           return `${params.value[0]}: ${formatCurrency(params.value[1])}`;

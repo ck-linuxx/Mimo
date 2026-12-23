@@ -59,7 +59,6 @@ export default function GoalSelectScreen() {
 
         return (
           <View className="p-4">
-            {/* Linha principal: ícone + título + check */}
             <View className="flex-row items-center gap-3 mb-3">
               <View
                 className="w-10 h-10 rounded-xl items-center justify-center"
@@ -88,7 +87,6 @@ export default function GoalSelectScreen() {
               )}
             </View>
 
-            {/* ProgressBar */}
             <View
               className="rounded-full overflow-hidden"
               style={{ height: 6, backgroundColor: colors.iconBackground }}>
@@ -102,7 +100,6 @@ export default function GoalSelectScreen() {
               />
             </View>
 
-            {/* Valores */}
             <View className="flex-row items-center justify-between mt-2">
               <Text className="text-xs" style={{ color: colors.textSecondary }}>
                 R$ {formatBRL(item.currentAmount)}

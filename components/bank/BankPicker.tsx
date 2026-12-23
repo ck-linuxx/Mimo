@@ -24,7 +24,7 @@ type BankPickerProps = {
   selectedCode: number | null;
   onSelect: (bank: Bank) => void;
   colors: Colors;
-  /** Cor de destaque do banco selecionado. */
+  /** Accent color for the selected bank. */
   accentColor?: string;
 };
 
@@ -106,7 +106,7 @@ function BankTile({ bank, isSelected, accentColor, colors, onPress }: BankTilePr
   );
 }
 
-/** Grade paginada e pesquisável de bancos: logo (em tile) e `name` abaixo. */
+/** Paginated, searchable bank grid: logo (in a tile) and `name` below. */
 export function BankPicker({ selectedCode, onSelect, colors, accentColor }: BankPickerProps) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);

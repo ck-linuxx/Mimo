@@ -1,7 +1,3 @@
-// Singleton store para comunicar seleções entre telas sem estado global pesado.
-// Uso típico:
-//   Na tela origem: setSelectionCallback('category', (item) => { setSelected(item); })
-//   Na tela destino: consumeSelectionCallback('category')?.(selectedItem)
 
 type SelectionCallback<T = unknown> = (item: T) => void;
 

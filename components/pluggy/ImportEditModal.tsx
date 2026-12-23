@@ -243,7 +243,6 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
               </>
             )}
 
-            {/* Data (DatePicker oficial da aplicação) */}
             <View className="mb-3.5">
               <DatePicker
                 data={date}
@@ -264,7 +263,6 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
               </>
             )}
 
-            {/* Categoria */}
             <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
               Categoria
             </Text>
@@ -297,7 +295,6 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
               })}
             </ScrollView>
 
-            {/* Conta ou Cartão */}
             {item?.bankAccount?.type === 'CREDIT' ? (
               <>
                 <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
