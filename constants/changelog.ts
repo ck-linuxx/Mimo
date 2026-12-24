@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 /** All app releases, newest first. Only the first entry is shown in the UI. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-23',
+    message:
+      'Agora você pode vincular várias transações do banco a um mesmo lançamento, filtrar por mês com paginação ao vincular e conferir o resumo das transações vinculadas nos detalhes.',
+  },
+  {
     version: '1.2.0',
     date: '2026-12-21',
     message:

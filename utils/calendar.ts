@@ -1,8 +1,26 @@
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 import type { TransactionWithCategory } from 'types';
+import { MONTH_NAMES } from 'utils/billingCycle';
 
 export const WEEKDAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
 export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+export const WEEKDAY_FULL = [
+  'domingo',
+  'segunda-feira',
+  'terça-feira',
+  'quarta-feira',
+  'quinta-feira',
+  'sexta-feira',
+  'sábado',
+] as const;
+
+/**
+ * Formats a timestamp as a full Portuguese date (e.g. "quarta-feira, 23 de dezembro de 2026").
+ */
+export function formatFullDate(timestamp: number): string {
+  const d = new Date(timestamp);
+  return `${WEEKDAY_FULL[d.getDay()]}, ${d.getDate()} de ${MONTH_NAMES[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
+}
 
 export function toDayKey(ts: number | Date): string {
   const d = typeof ts === 'number' ? new Date(ts) : ts;
@@ -11,6 +29,30 @@ export function toDayKey(ts: number | Date): string {
 
 export function makeDayKey(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * Returns the inclusive start and end timestamps (in ms) for a given year and 0-based month.
+ */
+export function getMonthRange(year: number, month: number): { start: number; end: number } {
+  return {
+    start: new Date(year, month, 1, 0, 0, 0, 0).getTime(),
+    end: new Date(year, month + 1, 0, 23, 59, 59, 999).getTime(),
+  };
+}
+
+/**
+ * Advances or rewinds `(year, month)` by one month, handling year wraparound.
+ */
+export function stepMonth(
+  year: number,
+  month: number,
+  direction: 'prev' | 'next'
+): { year: number; month: number } {
+  if (direction === 'prev') {
+    return month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 };
+  }
+  return month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 };
 }
 
 export function buildMonthGrid(year: number, month: number): (number | null)[][] {

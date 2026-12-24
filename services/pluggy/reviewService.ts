@@ -125,7 +125,7 @@ export function importStagingTransaction(
 }
 
 /**
- * Links a staging item to an existing transaction in `transactions`,
+ * Links a staging item to an existing transaction in `transactions` (1:N supported),
  * preserving the category, notes, attachments, and description already set by the user.
  */
 export function linkStagingTransaction(stagingId: string, targetTransactionId: string): void {
@@ -142,25 +142,29 @@ export function linkStagingTransaction(stagingId: string, targetTransactionId: s
     .where(eq(transactions.id, targetTransactionId))
     .get();
   if (!target) throw new Error('Transação principal não encontrada.');
-  if (target.externalId && target.externalId !== staging.externalId) {
-    throw new Error('Esta transação já está vinculada a outro lançamento do banco.');
-  }
 
   const now = Date.now();
   const shouldMarkPaid =
     staging.externalStatus === 'POSTED' && target.status === 'pending' && !target.cardId;
+  const shouldSetExternalId = !target.externalId;
 
   expo.withTransactionSync(() => {
-    db.update(transactions)
-      .set({
-        externalId: staging.externalId,
-        externalStatus: staging.externalStatus ?? 'POSTED',
-        source: 'pluggy',
-        ...(shouldMarkPaid ? { status: 'paid', paidAt: target.paidAt ?? staging.date } : {}),
-        updatedAt: now,
-      })
-      .where(eq(transactions.id, target.id))
-      .run();
+    if (shouldSetExternalId || shouldMarkPaid) {
+      db.update(transactions)
+        .set({
+          ...(shouldSetExternalId
+            ? {
+                externalId: staging.externalId,
+                externalStatus: staging.externalStatus ?? 'POSTED',
+                source: 'pluggy',
+              }
+            : {}),
+          ...(shouldMarkPaid ? { status: 'paid', paidAt: target.paidAt ?? staging.date } : {}),
+          updatedAt: now,
+        })
+        .where(eq(transactions.id, target.id))
+        .run();
+    }
 
     db.update(pluggyTransactions)
       .set({
@@ -194,7 +198,8 @@ export function ignoreStagingTransaction(stagingId: string): void {
 /**
  * Reverts a previous decision (`imported`, `linked`, or `ignored`), returning the item to `pending`.
  * - If `imported`: deletes the created transaction from `transactions`.
- * - If `linked`: clears `externalId`, `externalStatus`, and restores `source='manual'` on the main transaction.
+ * - If `linked`: clears `externalId`, `externalStatus`, and restores `source='manual'` on the main
+ *   transaction only when no other linked staging items remain; otherwise swaps `externalId` if needed.
  */
 export function undoStagingDecision(stagingId: string): void {
   const staging = db
@@ -208,17 +213,71 @@ export function undoStagingDecision(stagingId: string): void {
 
   expo.withTransactionSync(() => {
     if (staging.reviewStatus === 'imported' && staging.importedTransactionId) {
+      const dependentLinked = db
+        .select()
+        .from(pluggyTransactions)
+        .where(
+          and(
+            eq(pluggyTransactions.importedTransactionId, staging.importedTransactionId),
+            eq(pluggyTransactions.reviewStatus, 'linked'),
+            ne(pluggyTransactions.id, staging.id)
+          )
+        )
+        .all();
+      if (dependentLinked.length > 0) {
+        db.update(pluggyTransactions)
+          .set({
+            reviewStatus: 'pending',
+            importedTransactionId: null,
+            bankChangedAt: null,
+            reviewedAt: null,
+            updatedAt: now,
+          })
+          .where(inArray(pluggyTransactions.id, dependentLinked.map((d) => d.id)))
+          .run();
+      }
       db.delete(transactions).where(eq(transactions.id, staging.importedTransactionId)).run();
     } else if (staging.reviewStatus === 'linked' && staging.importedTransactionId) {
-      db.update(transactions)
-        .set({
-          externalId: null,
-          externalStatus: null,
-          source: 'manual',
-          updatedAt: now,
-        })
-        .where(eq(transactions.id, staging.importedTransactionId))
-        .run();
+      const remainingLinked = db
+        .select()
+        .from(pluggyTransactions)
+        .where(
+          and(
+            eq(pluggyTransactions.importedTransactionId, staging.importedTransactionId),
+            inArray(pluggyTransactions.reviewStatus, ['linked', 'imported']),
+            ne(pluggyTransactions.id, staging.id)
+          )
+        )
+        .all();
+
+      if (remainingLinked.length === 0) {
+        db.update(transactions)
+          .set({
+            externalId: null,
+            externalStatus: null,
+            source: 'manual',
+            updatedAt: now,
+          })
+          .where(eq(transactions.id, staging.importedTransactionId))
+          .run();
+      } else {
+        const targetTx = db
+          .select()
+          .from(transactions)
+          .where(eq(transactions.id, staging.importedTransactionId))
+          .get();
+        if (targetTx && targetTx.externalId === staging.externalId) {
+          const fallback = remainingLinked[0];
+          db.update(transactions)
+            .set({
+              externalId: fallback.externalId,
+              externalStatus: fallback.externalStatus ?? 'POSTED',
+              updatedAt: now,
+            })
+            .where(eq(transactions.id, staging.importedTransactionId))
+            .run();
+        }
+      }
     }
 
     db.update(pluggyTransactions)

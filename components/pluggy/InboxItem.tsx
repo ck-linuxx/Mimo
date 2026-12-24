@@ -10,6 +10,7 @@ interface InboxItemProps {
   selectionMode: boolean;
   selected: boolean;
   gridItem?: boolean;
+  flat?: boolean;
   onToggleSelect: (id: string) => void;
   onImport: (item: EnrichedStagingItem) => void;
   onEditAndImport: (item: EnrichedStagingItem) => void;
@@ -24,6 +25,7 @@ function InboxItemComponent({
   selectionMode,
   selected,
   gridItem = false,
+  flat = false,
   onToggleSelect,
   onImport,
   onEditAndImport,
@@ -62,13 +64,23 @@ function InboxItemComponent({
       activeOpacity={selectionMode ? 0.7 : 1}
       onPress={selectionMode ? () => onToggleSelect(staging.id) : undefined}
       onLongPress={() => onToggleSelect(staging.id)}
-      className="mb-3 justify-between rounded-2xl p-4"
-      style={{
-        flex: gridItem ? 1 : undefined,
-        backgroundColor: colors.cardBackground,
-        borderWidth: selected ? 1.5 : 1,
-        borderColor: selected ? colors.primaryGold : colors.borderColor,
-      }}>
+      className={
+        flat
+          ? 'justify-between p-4'
+          : 'mb-3 justify-between rounded-2xl p-4'
+      }
+      style={
+        flat
+          ? {
+              backgroundColor: selected ? colors.primaryGold + '12' : colors.cardBackground,
+            }
+          : {
+              flex: gridItem ? 1 : undefined,
+              backgroundColor: colors.cardBackground,
+              borderWidth: selected ? 1.5 : 1,
+              borderColor: selected ? colors.primaryGold : colors.borderColor,
+            }
+      }>
       <View>
       <View className="flex-row items-start justify-between" style={{ gap: 10 }}>
         {selectionMode && (

@@ -1,10 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
+import { Modal, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { darkColors, lightColors, useTheme } from 'themes';
@@ -15,69 +10,21 @@ import { usePluggyReview } from 'hooks/pluggy/usePluggyReview';
 import { usePluggySync } from 'hooks/pluggy/usePluggySync';
 import { ScreenWrapper } from 'components/ScreenWrapper';
 import { ActionButton } from 'components/ActionButton';
+import { AppButton } from 'components/AppButton';
 import { CustomAlert } from 'components/CustomAlert';
 import { Loading } from 'components/Loading';
+import { MonthNavigator } from 'components/MonthNavigator';
+import { PaginatedList } from 'components/PaginatedList';
 import { InboxFilters } from 'components/pluggy/InboxFilters';
 import { InboxItem } from 'components/pluggy/InboxItem';
 import { ImportEditModal, type ImportEditDetails } from 'components/pluggy/ImportEditModal';
 import { MatchCandidatesModal } from 'components/pluggy/MatchCandidatesModal';
 import { formatCurrency } from 'utils/formatCurrency';
+import { MONTH_NAMES } from 'utils/billingCycle';
+import { getMonthRange, stepMonth } from 'utils/calendar';
+import { paginateItems } from 'utils/pagination';
 import type { StagingImportOverrides } from 'utils/pluggy/mappersPluggy';
-
-function ActionToolbarButton({
-  label,
-  icon,
-  bgColor,
-  textColor,
-  borderColor,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
-  bgColor: string;
-  textColor: string;
-  borderColor?: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  const scale = useSharedValue(1);
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    <Animated.View style={[{ flex: 1 }, animStyle]}>
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        onPressIn={() => {
-          scale.value = withSpring(0.95, { damping: 15, stiffness: 500 });
-        }}
-        onPressOut={() => {
-          scale.value = withSpring(1, { damping: 16, stiffness: 400, mass: 0.5 });
-        }}
-        style={{
-          height: 40,
-          paddingHorizontal: 12,
-          borderRadius: 12,
-          backgroundColor: bgColor,
-          borderWidth: borderColor ? 1 : 0,
-          borderColor: borderColor,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          opacity: disabled ? 0.6 : 1,
-        }}>
-        <Feather name={icon} size={15} color={textColor} />
-        <Text style={{ color: textColor, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
-          {label}
-        </Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
+import type { Transaction } from 'db/schema';
 
 export default function PluggyInboxScreen() {
   const { theme } = useTheme();
@@ -98,6 +45,11 @@ export default function PluggyInboxScreen() {
   const review = usePluggyReview(refetch);
   const { syncing, syncNow } = usePluggySync();
 
+  const today = new Date();
+  const [year, setYear] = useState(today.getFullYear());
+  const [month, setMonth] = useState(today.getMonth());
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(5);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingItem, setEditingItem] = useState<EnrichedStagingItem | null>(null);
   const [linkingItem, setLinkingItem] = useState<EnrichedStagingItem | null>(null);
@@ -152,18 +104,44 @@ export default function PluggyInboxScreen() {
     }
   }, [refetch, showError, syncNow]);
 
-  const pendingItems = useMemo(
-    () => items.filter((it) => it.staging.reviewStatus === 'pending'),
-    [items]
+  const { start: monthStart, end: monthEnd } = useMemo(
+    () => getMonthRange(year, month),
+    [year, month]
   );
 
-  const conflictCount = useMemo(() => {
-    return pendingItems.filter(
-      (it) => !it.hasMappedTarget || it.isInvoicePayment || it.candidatesCount > 0
-    ).length;
-  }, [pendingItems]);
+  const monthItems = useMemo(
+    () => items.filter((it) => it.staging.date >= monthStart && it.staging.date <= monthEnd),
+    [items, monthStart, monthEnd]
+  );
 
-  const conflictFreeCount = pendingItems.length - conflictCount;
+  const { items: paginatedItems, safePage } = useMemo(
+    () => paginateItems(monthItems, page, pageSize),
+    [monthItems, page, pageSize]
+  );
+
+  const navigateMonth = (direction: 'prev' | 'next') => {
+    clearSelection();
+    setPage(0);
+    const next = stepMonth(year, month, direction);
+    setYear(next.year);
+    setMonth(next.month);
+  };
+
+  const pendingItems = useMemo(
+    () => monthItems.filter((it) => it.staging.reviewStatus === 'pending'),
+    [monthItems]
+  );
+
+  const conflictFreeIds = useMemo(
+    () =>
+      pendingItems
+        .filter((it) => it.hasMappedTarget && !it.isInvoicePayment && it.candidatesCount === 0)
+        .map((it) => it.staging.id),
+    [pendingItems]
+  );
+
+  const conflictFreeCount = conflictFreeIds.length;
+  const conflictCount = pendingItems.length - conflictFreeCount;
 
   const handleDirectImport = useCallback(
     (item: EnrichedStagingItem) => {
@@ -220,15 +198,26 @@ export default function PluggyInboxScreen() {
   );
 
   const handleConfirmLink = useCallback(
-    (stagingId: string, targetTransactionId: string) => {
-      try {
-        review.linkItem(stagingId, targetTransactionId);
-        showSuccess('Transação vinculada', 'O lançamento foi vinculado preservando seus dados.');
-      } catch (e) {
-        showError('Erro ao vincular', e instanceof Error ? e.message : 'Erro inesperado.');
-      }
+    (stagingId: string, target: Transaction) => {
+      const stagingItem = items.find((it) => it.staging.id === stagingId);
+      const stagingDesc = stagingItem?.staging.description ?? 'Lançamento do banco';
+      const stagingAmount = stagingItem ? formatCurrency(stagingItem.staging.amount) : '';
+      const targetDate = new Date(target.date).toLocaleDateString('pt-BR');
+
+      showConfirm(
+        'Vincular transação?',
+        `Deseja vincular "${stagingDesc}" (${stagingAmount}) à transação "${target.description}" de ${targetDate} (${formatCurrency(target.amount)})?`,
+        () => {
+          try {
+            review.linkItem(stagingId, target.id);
+            showSuccess('Transação vinculada', 'O lançamento foi vinculado preservando seus dados.');
+          } catch (e) {
+            showError('Erro ao vincular', e instanceof Error ? e.message : 'Erro inesperado.');
+          }
+        }
+      );
     },
-    [review, showError, showSuccess]
+    [items, review, showConfirm, showError, showSuccess]
   );
 
   const handleBulkImportSelected = useCallback(() => {
@@ -328,13 +317,13 @@ export default function PluggyInboxScreen() {
     if (conflictCount === 0) {
       showConfirm(
         'Importar transações?',
-        `Deseja importar todas as ${pendingItems.length} transações pendentes?`,
+        `Deseja importar todas as ${pendingItems.length} transações pendentes deste mês?`,
         () => {
           executeWithLoading(
             `Importando ${pendingItems.length} transações...`,
             async (onProgress) => {
-              const res = await review.importConflictFree(onProgress);
-              showSuccess('Importação concluída', `${res.imported} transação(ões) importada(s).`);
+              const imported = await review.importSelected(conflictFreeIds, onProgress);
+              showSuccess('Importação concluída', `${imported} transação(ões) importada(s).`);
             }
           );
         }
@@ -342,15 +331,15 @@ export default function PluggyInboxScreen() {
     } else if (conflictFreeCount > 0) {
       showConfirm(
         'Importar sem conflitos?',
-        `${conflictCount} ${conflictCount === 1 ? 'transação possui conflito' : 'transações possuem conflitos'} (sem conta mapeada, fatura ou sugestão de vínculo) e ${conflictCount === 1 ? 'será mantida' : 'serão mantidas'} para revisão manual.\n\nDeseja importar as demais ${conflictFreeCount} transação(ões) sem conflito?`,
+        `${conflictCount} ${conflictCount === 1 ? 'transação possui conflito' : 'transações possuem conflitos'} (sem conta mapeada, fatura ou sugestão de vínculo) e ${conflictCount === 1 ? 'será mantida' : 'serão mantidas'} para revisão manual.\n\nDeseja importar as demais ${conflictFreeCount} transação(ões) sem conflito deste mês?`,
         () => {
           executeWithLoading(
             `Importando ${conflictFreeCount} transações...`,
             async (onProgress) => {
-              const res = await review.importConflictFree(onProgress);
+              const imported = await review.importSelected(conflictFreeIds, onProgress);
               showSuccess(
                 'Importação em lote',
-                `${res.imported} importada(s). ${res.skipped} mantida(s) para revisão manual.`
+                `${imported} importada(s). ${conflictCount} mantida(s) para revisão manual.`
               );
             }
           );
@@ -361,23 +350,23 @@ export default function PluggyInboxScreen() {
         'Transações com conflitos',
         `Todas as ${conflictCount} transações pendentes possuem conflitos (sem conta mapeada, pagamento de fatura ou sugestão de vínculo).\n\nDeseja filtrar a lista para revisar apenas as transações com conflito?`,
         () => {
+          setPage(0);
           setFilters((prev) => ({ ...prev, conflictFilter: 'with_conflict' }));
         }
       );
     }
-  }, [conflictCount, conflictFreeCount, executeWithLoading, pendingItems.length, review, setFilters, showConfirm, showSuccess]);
+  }, [conflictCount, conflictFreeCount, conflictFreeIds, executeWithLoading, pendingItems.length, review, setFilters, showConfirm, showSuccess]);
 
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  const keyExtractor = useCallback((it: EnrichedStagingItem) => it.staging.id, []);
-
-  const renderItem = useCallback(
-    ({ item }: { item: EnrichedStagingItem }) => (
+  const renderPaginatedItem = useCallback(
+    (item: EnrichedStagingItem) => (
       <InboxItem
+        key={item.staging.id}
         item={item}
         selectionMode={selectionMode}
         selected={selectedIdSet.has(item.staging.id)}
-        gridItem={isNotebookMode}
+        flat
         onToggleSelect={toggleSelect}
         onImport={handleDirectImport}
         onEditAndImport={setEditingItem}
@@ -390,7 +379,6 @@ export default function PluggyInboxScreen() {
     [
       selectionMode,
       selectedIdSet,
-      isNotebookMode,
       toggleSelect,
       handleDirectImport,
       setEditingItem,
@@ -436,14 +424,24 @@ export default function PluggyInboxScreen() {
         bankAccounts={bankAccounts}
         onChange={(next) => {
           clearSelection();
+          setPage(0);
           setFilters(next);
         }}
+      />
+
+      <MonthNavigator
+        year={year}
+        month={month}
+        onNavigate={navigateMonth}
+        style={{ marginHorizontal: isNotebookMode ? 24 : 20 }}
       />
 
       <View
         className="mb-3 flex-row items-center"
         style={{ marginHorizontal: isNotebookMode ? 24 : 20, gap: 10 }}>
-        <ActionToolbarButton
+        <AppButton
+          size="half"
+          compact
           label={syncing ? 'Buscando...' : 'Recarregar'}
           icon="refresh-cw"
           bgColor={colors.cardBackground}
@@ -453,8 +451,10 @@ export default function PluggyInboxScreen() {
           disabled={syncing}
         />
 
-        {filters.status === 'pending' && counts.pending > 0 && !selectionMode && (
-          <ActionToolbarButton
+        {filters.status === 'pending' && pendingItems.length > 0 && !selectionMode && (
+          <AppButton
+            size="half"
+            compact
             label={
               conflictCount === 0
                 ? 'Importar'
@@ -505,13 +505,8 @@ export default function PluggyInboxScreen() {
         </View>
       )}
 
-      <FlatList
-        key={isNotebookMode ? 'inbox-grid-2' : 'inbox-list-1'}
-        data={items}
-        numColumns={isNotebookMode ? 2 : 1}
-        columnWrapperStyle={isNotebookMode ? { gap: 12 } : undefined}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: isNotebookMode ? 24 : 20,
           paddingBottom: 40,
@@ -524,47 +519,37 @@ export default function PluggyInboxScreen() {
             tintColor={colors.primaryGold}
             colors={[colors.primaryGold]}
           />
-        }
-        initialNumToRender={10}
-        maxToRenderPerBatch={10}
-        windowSize={5}
-        removeClippedSubviews={Platform.OS !== 'web'}
-        updateCellsBatchingPeriod={50}
-        ListEmptyComponent={(() => {
-          let emptyTitle = 'Nenhum lançamento encontrado neste filtro';
-          let emptySubtitle =
-            'Puxe a lista para baixo para sincronizar com a Pluggy ou ajuste os filtros acima.';
-
-          if (filters.status === 'pending') {
-            if (filters.conflictFilter === 'with_conflict') {
-              emptyTitle = 'Nenhuma transação com conflito';
-              emptySubtitle =
-                'Todas as suas transações pendentes estão prontas para importação sem conflitos!';
-            } else if (filters.conflictFilter === 'without_conflict') {
-              emptyTitle = 'Nenhuma transação pronta sem conflito';
-              emptySubtitle = 'Todas as transações pendentes necessitam de revisão ou mapeamento.';
-            } else {
-              emptyTitle = 'Nenhuma transação pendente de revisão';
-            }
-          }
-
-          return (
-            <View className="flex-1 items-center justify-center px-6 py-16">
-              <View
-                className="mb-4 h-16 w-16 items-center justify-center rounded-3xl"
-                style={{ backgroundColor: colors.primaryGold + '20' }}>
-                <Feather name="inbox" size={28} color={colors.primaryGold} />
-              </View>
-              <Text className="mb-1 text-center text-base font-bold text-light-text-primary dark:text-dark-text-primary">
-                {emptyTitle}
-              </Text>
-              <Text className="text-center text-xs leading-5 text-light-text-secondary dark:text-dark-text-secondary">
-                {emptySubtitle}
-              </Text>
-            </View>
-          );
-        })()}
-      />
+        }>
+        {monthItems.length === 0 ? (
+          <View className="items-center rounded-2xl border border-light-border-color bg-light-card-background p-12 dark:border-dark-border-color dark:bg-dark-card-background">
+            <Feather name="inbox" size={44} color={colors.textSecondary} />
+            <Text className="mt-3 text-center text-base font-medium text-light-text-secondary dark:text-dark-text-secondary">
+              {filters.status === 'pending'
+                ? filters.conflictFilter === 'with_conflict'
+                  ? 'Nenhuma transação com conflito neste mês'
+                  : filters.conflictFilter === 'without_conflict'
+                    ? 'Nenhuma transação pronta sem conflito neste mês'
+                    : `Nenhuma transação pendente em ${MONTH_NAMES[month]} de ${year}`
+                : `Nenhum lançamento em ${MONTH_NAMES[month]} de ${year}`}
+            </Text>
+            <Text className="mt-1.5 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary">
+              Use as setas acima para navegar entre os meses ou puxe para baixo para sincronizar.
+            </Text>
+          </View>
+        ) : (
+          <PaginatedList
+            data={paginatedItems}
+            totalCount={monthItems.length}
+            page={safePage}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[5, 10, 20]}
+            estimatedItemHeight={148}
+            renderItem={(item) => renderPaginatedItem(item)}
+          />
+        )}
+      </ScrollView>
 
       <ImportEditModal
         visible={editingItem !== null}

@@ -73,6 +73,27 @@ const patch = buildFormPatch(fieldMeta, value);
 
 ---
 
+### `calendar.ts`
+Utilitários de calendário, datas mensais e agrupamento de transações por dia.
+
+**Exportações principais:**
+- `getMonthRange(year, month)` — retorna `{ start, end }` com os timestamps de início e fim do mês (0-based).
+- `stepMonth(year, month, direction)` — avança ou retrocede `(year, month)` em 1 mês tratando virada de ano.
+- `formatFullDate(timestamp)` — formata timestamp como data por extenso em PT-BR (ex.: `quarta-feira, 23 de dezembro de 2026`).
+- `buildMonthGrid(year, month)` — gera a matriz semanal do mês.
+- `toDayKey(ts)` / `makeDayKey(year, month, day)` — chaves `YYYY-MM-DD`.
+- `groupTransactionsByDay(txs)` / `getTopSpendingDays(byDay, limit)` — resumo diário de gastos.
+
+---
+
+### `pagination.ts`
+Utilitário puro para fatiamento paginado em memória com clamping automático de página.
+
+**Exportações:**
+- `paginateItems(items, page, pageSize)` — retorna `{ items, safePage, totalPages }`.
+
+---
+
 ### `formatCurrency.ts`
 Função pura para formatar valores monetários em Real brasileiro (BRL).
 
@@ -146,4 +167,5 @@ Algoritmo de vinculação e correspondência entre transações da staging e tra
 - `findMatchCandidates`: busca transações existentes compatíveis em valor, tipo e janela de datas (suporta `MatchContext` em memória).
 - `descriptionSimilarity`: similaridade baseada em tokens normalizados.
 - `searchManualLinkTargets`: busca manual de transações candidatas para vínculo.
+- `searchManualLinkTargetsByMonth`: busca transações não canceladas do mesmo tipo em um mês/ano específico (suporte 1:N) com contagem de vínculos existentes (`linkedCount`).
 

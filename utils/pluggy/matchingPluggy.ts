@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, isNull, lte, ne } from 'drizzle-orm';
 import { db } from 'db/client';
+import { getMonthRange } from 'utils/calendar';
 import {
   bankAccounts,
   categories,
@@ -12,9 +13,13 @@ import {
 export interface MatchCandidate {
   transaction: Transaction;
   categoryName: string | null;
+  categoryIcon?: string | null;
+  categoryColor?: string | null;
   /** Lower = better match (0..100). */
   score: number;
   dayDiff: number;
+  /** Number of staging transactions already linked to this transaction. */
+  linkedCount?: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,7 +49,34 @@ export function descriptionSimilarity(a: string, b: string): number {
 
 export interface MatchContext {
   candidatePool?: Transaction[];
+  allActiveTransactions?: Transaction[];
+  linkedCountsByTxId?: Map<string, number>;
   catMap?: Map<string, string>;
+  catMetaMap?: Map<string, { icon: string | null; color: string | null }>;
+}
+
+function resolveCategoryMaps(context?: MatchContext): {
+  catMap: Map<string, string>;
+  catMetaMap: Map<string, { icon: string | null; color: string | null }>;
+} {
+  let catMap = context?.catMap;
+  let catMetaMap = context?.catMetaMap;
+  if (!catMap || !catMetaMap) {
+    const allCats = db.select().from(categories).all();
+    if (!catMap) {
+      catMap = new Map<string, string>();
+      for (const c of allCats) {
+        catMap.set(c.id, c.name);
+      }
+    }
+    if (!catMetaMap) {
+      catMetaMap = new Map<string, { icon: string | null; color: string | null }>();
+      for (const c of allCats) {
+        catMetaMap.set(c.id, { icon: c.icon ?? null, color: c.color ?? null });
+      }
+    }
+  }
+  return { catMap, catMetaMap };
 }
 
 /**
@@ -93,13 +125,7 @@ export function findMatchCandidates(
         )
         .all();
 
-  let catMap = context?.catMap;
-  if (!catMap) {
-    catMap = new Map<string, string>();
-    for (const c of db.select().from(categories).all()) {
-      catMap.set(c.id, c.name);
-    }
-  }
+  const { catMap, catMetaMap } = resolveCategoryMaps(context);
 
   const candidates: MatchCandidate[] = [];
 
@@ -122,9 +148,12 @@ export function findMatchCandidates(
         : 0;
 
     const score = dayDiff * 10 - Math.round(sim * 20) + sameTargetBonus;
+    const catMeta = tx.categoryId ? catMetaMap.get(tx.categoryId) : undefined;
     candidates.push({
       transaction: tx,
       categoryName: tx.categoryId ? (catMap.get(tx.categoryId) ?? null) : null,
+      categoryIcon: catMeta?.icon ?? null,
+      categoryColor: catMeta?.color ?? null,
       score,
       dayDiff,
     });
@@ -163,13 +192,7 @@ export function searchManualLinkTargets(
         .limit(100)
         .all();
 
-  let catMap = context?.catMap;
-  if (!catMap) {
-    catMap = new Map<string, string>();
-    for (const c of db.select().from(categories).all()) {
-      catMap.set(c.id, c.name);
-    }
-  }
+  const { catMap } = resolveCategoryMaps(context);
 
   const matches: MatchCandidate[] = [];
   for (const tx of rows) {
@@ -192,6 +215,74 @@ export function searchManualLinkTargets(
   }
 
   matches.sort((a, b) => a.score - b.score);
+  return matches;
+}
+
+/**
+ * Searches existing non-cancelled transactions of the same type within a specific month/year
+ * for 1:N manual linking, ordered by date descending.
+ */
+export function searchManualLinkTargetsByMonth(
+  staging: PluggyTransaction,
+  year: number,
+  month: number,
+  query: string,
+  context?: MatchContext
+): MatchCandidate[] {
+  const { start: monthStart, end: monthEnd } = getMonthRange(year, month);
+  const q = normalizeText(query);
+  const rawQuery = query.trim().toLowerCase();
+
+  const rows = context?.allActiveTransactions
+    ? context.allActiveTransactions.filter(
+        (tx) =>
+          tx.status !== 'cancelled' &&
+          tx.type === staging.type &&
+          tx.date >= monthStart &&
+          tx.date <= monthEnd
+      )
+    : db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            ne(transactions.status, 'cancelled'),
+            eq(transactions.type, staging.type),
+            gte(transactions.date, monthStart),
+            lte(transactions.date, monthEnd)
+          )
+        )
+        .orderBy(desc(transactions.date))
+        .all();
+
+  const { catMap, catMetaMap } = resolveCategoryMaps(context);
+
+  const linkedCounts = context?.linkedCountsByTxId;
+  const matches: MatchCandidate[] = [];
+
+  for (const tx of rows) {
+    if (rawQuery) {
+      const descMatch = q.length > 0 && normalizeText(tx.description).includes(q);
+      const formattedVal = tx.amount.toFixed(2).replace('.', ',');
+      const valMatch = formattedVal.includes(rawQuery) || tx.amount.toFixed(2).includes(rawQuery);
+      if (!descMatch && !valMatch) continue;
+    }
+
+    const dayDiff = Math.round(Math.abs(tx.date - staging.date) / DAY_MS);
+    const catMeta = tx.categoryId ? catMetaMap.get(tx.categoryId) : undefined;
+
+    matches.push({
+      transaction: tx,
+      categoryName: tx.categoryId ? (catMap.get(tx.categoryId) ?? null) : null,
+      categoryIcon: catMeta?.icon ?? null,
+      categoryColor: catMeta?.color ?? null,
+      score: 0,
+      dayDiff,
+      linkedCount: linkedCounts?.get(tx.id) ?? (tx.externalId ? 1 : 0),
+    });
+  }
+
+  matches.sort((a, b) => b.transaction.date - a.transaction.date);
   return matches;
 }
 

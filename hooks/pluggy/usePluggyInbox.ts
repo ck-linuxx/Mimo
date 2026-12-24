@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { desc, eq } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { db } from 'db/client';
 import {
   accounts,
@@ -86,9 +86,29 @@ export function fetchPluggyInboxData(): PluggyInboxData {
   const localCardMap = new Map(localCardRows.map((c) => [c.id, c.name]));
   const catMap = new Map(allCats.map((c) => [c.id, c]));
   const catNameMap = new Map(allCats.map((c) => [c.id, c.name]));
+  const catMetaMap = new Map(allCats.map((c) => [c.id, { icon: c.icon ?? null, color: c.color ?? null }]));
   const txMap = new Map(allTxs.map((t) => [t.id, t]));
-  const candidatePool = allTxs.filter((t) => t.externalId == null && t.status !== 'cancelled');
-  const matchContext: MatchContext = { candidatePool, catMap: catNameMap };
+  const allActiveTransactions = allTxs.filter((t) => t.status !== 'cancelled');
+  const candidatePool = allActiveTransactions.filter((t) => t.externalId == null);
+  const linkedCountsByTxId = new Map<string, number>();
+  for (const st of stagingRows) {
+    if (
+      st.importedTransactionId &&
+      (st.reviewStatus === 'linked' || st.reviewStatus === 'imported')
+    ) {
+      linkedCountsByTxId.set(
+        st.importedTransactionId,
+        (linkedCountsByTxId.get(st.importedTransactionId) ?? 0) + 1
+      );
+    }
+  }
+  const matchContext: MatchContext = {
+    candidatePool,
+    allActiveTransactions,
+    linkedCountsByTxId,
+    catMap: catNameMap,
+    catMetaMap,
+  };
 
   const nextCounts: InboxCounts = {
     pending: 0,
@@ -182,7 +202,7 @@ export function usePluggyInbox(initialStatus: PluggyReviewStatus = 'pending') {
     });
   }, []);
 
-  const allItems = query.data?.allItems ?? [];
+  const allItems = useMemo(() => query.data?.allItems ?? [], [query.data?.allItems]);
   const bankAccountsList = query.data?.bankAccountsList ?? [];
   const counts = query.data?.counts ?? {
     pending: 0,

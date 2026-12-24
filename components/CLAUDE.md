@@ -794,7 +794,26 @@ Componentes da Caixa de Entrada e Revisão da integração Pluggy (`app/(stack)/
 - `InboxFilters.tsx`: abas de status (`Pendentes`, `Vinculadas`, `Importadas`, `Ignoradas`), chips de filtro por conta bancária/cartão da Pluggy e barra de busca textual.
 - `InboxItem.tsx`: card de transação em staging com badges (conta/cartão, `PENDING`, `Pagamento de fatura`, `Possível duplicata`, `Atualização do banco`), sugestão de vínculo em 1 toque e barra de ações (`Importar`, `Editar`, `Vincular`, `Ignorar`, `Desfazer`).
 - `ImportEditModal.tsx`: modal para editar descrição, valor, data, tipo, status, categoria e conta/cartão de destino antes de importar para `transactions`.
-- `MatchCandidatesModal.tsx`: modal para selecionar uma transação manual existente (candidatas automáticas por valor/data ou busca livre) e vincular ao registro da Pluggy sem duplicar.
+- `BankDivergenceAccordion.tsx`: banner expansível exibindo divergência entre dados locais e dados originais da Pluggy em `TransactionDetailsModal`.
+- `LinkedPluggyTransactionsCard.tsx`: card paginado de transações do banco vinculadas a um lançamento local (exibido em `TransactionDetailsModal`).
+- `MatchCandidatesModal.tsx`: modal para selecionar uma transação manual existente (sugestões compatíveis ou busca mensal paginada com suporte 1:N) e vincular ao registro da Pluggy sem duplicar.
+- `MatchCandidateRow.tsx`: linha de candidato à vinculação exibindo categoria, descrição, data, contador de vínculos existentes, valor e status.
+- `StagingSummaryCard.tsx`: card de resumo da transação bancária em staging exibido no topo do modal de vinculação.
+
+## Detalhes de Transação (`TransactionDetailsModal.tsx`)
+
+- `TransactionDetailsHeader.tsx`: card de cabeçalho com ações de edição/fechamento, ícone da categoria, descrição, valor e status.
+- `TransactionAttachmentsSection.tsx`: seção de comprovante (quando pago) e galeria horizontal de anexos.
+
+## Navegação Mensal (`MonthNavigator.tsx`)
+
+Barra reutilizável de seleção de mês/ano (`< Mês Ano >`) usando `MONTH_NAMES` (`utils/billingCycle.ts`) e `ActionButton`:
+
+```tsx
+import { MonthNavigator } from 'components/MonthNavigator';
+
+<MonthNavigator year={year} month={month} onNavigate={navigateMonth} />
+```
 
 ---
 

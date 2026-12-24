@@ -21,6 +21,12 @@ interface AppButtonProps {
   symbolIcon?: MaterialSymbolName;
   /** Pill shape (fully rounded) with Instrument Sans 13px/600 typography. */
   pill?: boolean;
+  /** Compact 40px toolbar style. */
+  compact?: boolean;
+  /** Optional color overrides for custom toolbar actions. */
+  bgColor?: string;
+  textColor?: string;
+  borderColor?: string;
 }
 
 const SIZE_STYLE: Record<ButtonSize, object> = {
@@ -40,6 +46,10 @@ export function AppButton({
   icon,
   symbolIcon,
   pill = false,
+  compact = false,
+  bgColor: customBgColor,
+  textColor: customTextColor,
+  borderColor: customBorderColor,
 }: AppButtonProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -60,24 +70,55 @@ export function AppButton({
 
   const isDisabled = disabled || loading;
 
-  let bgColor: string = 'transparent';
-  if (isDisabled) {
-    bgColor = colors.disabled;
-  } else if (variant === 'primary') {
-    bgColor = colors.primaryGold;
-  } else if (variant === 'danger') {
-    bgColor = colors.expenseColor;
+  let bgColor: string = customBgColor ?? 'transparent';
+  if (!customBgColor) {
+    if (isDisabled) {
+      bgColor = colors.disabled;
+    } else if (variant === 'primary') {
+      bgColor = colors.primaryGold;
+    } else if (variant === 'danger') {
+      bgColor = colors.expenseColor;
+    }
   }
 
-  let textColor: string = colors.primaryGoldContrast;
-  if (variant === 'ghost') {
-    textColor = colors.primaryGold;
-  } else if (variant === 'danger') {
-    textColor = '#fff';
+  let textColor: string = customTextColor ?? colors.primaryGoldContrast;
+  if (!customTextColor) {
+    if (variant === 'ghost') {
+      textColor = colors.primaryGold;
+    } else if (variant === 'danger') {
+      textColor = '#fff';
+    }
   }
 
-  const borderStyle =
-    variant === 'ghost' ? { borderWidth: 1.5, borderColor: colors.primaryGold } : {};
+  let borderStyle: object = {};
+  if (customBorderColor) {
+    borderStyle = { borderWidth: 1, borderColor: customBorderColor };
+  } else if (variant === 'ghost') {
+    borderStyle = { borderWidth: 1.5, borderColor: colors.primaryGold };
+  }
+
+  let borderRadius = 16;
+  let paddingVertical = 16;
+  let paddingHorizontal = 16;
+  let fontSize = 17;
+  let fontWeight: '600' | '700' = '700';
+  let iconSize = 18;
+  let gap = 8;
+
+  if (compact) {
+    borderRadius = 12;
+    paddingVertical = 0;
+    paddingHorizontal = 12;
+    fontSize = 13;
+    iconSize = 15;
+    gap = 6;
+  } else if (pill) {
+    borderRadius = 9999;
+    paddingVertical = 12;
+    paddingHorizontal = 20;
+    fontSize = 13;
+    fontWeight = '600';
+  }
 
   return (
     <Animated.View style={[SIZE_STYLE[size], animStyle]}>
@@ -89,13 +130,15 @@ export function AppButton({
         style={[
           {
             backgroundColor: bgColor,
-            borderRadius: pill ? 9999 : 16,
-            paddingVertical: pill ? 12 : 16,
-            paddingHorizontal: pill ? 20 : 16,
+            borderRadius,
+            height: compact ? 40 : undefined,
+            paddingVertical,
+            paddingHorizontal,
             alignItems: 'center',
             justifyContent: 'center',
             flexDirection: 'row',
-            gap: 8,
+            gap,
+            opacity: compact && isDisabled ? 0.6 : 1,
           },
           borderStyle,
         ]}>
@@ -106,9 +149,9 @@ export function AppButton({
               <Text
                 style={{
                   color: textColor,
-                  fontSize: pill ? 13 : 17,
+                  fontSize,
                   lineHeight: pill ? 18 : undefined,
-                  fontWeight: pill ? '600' : '700',
+                  fontWeight,
                 }}>
                 {loadingLabel}
               </Text>
@@ -117,14 +160,15 @@ export function AppButton({
         ) : (
           <>
             {symbolIcon && <MaterialSymbol name={symbolIcon} size={16} color={textColor} />}
-            {!symbolIcon && icon && <Feather name={icon} size={18} color={textColor} />}
+            {!symbolIcon && icon && <Feather name={icon} size={iconSize} color={textColor} />}
             <Text
               style={{
                 color: textColor,
-                fontSize: pill ? 13 : 17,
+                fontSize,
                 lineHeight: pill ? 18 : undefined,
-                fontWeight: pill ? '600' : '700',
-              }}>
+                fontWeight,
+              }}
+              numberOfLines={compact ? 1 : undefined}>
               {label}
             </Text>
           </>
