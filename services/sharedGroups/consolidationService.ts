@@ -16,7 +16,7 @@ import {
 } from 'types';
 import { generateId } from 'utils/generateId';
 import { formatPeriodKey, parsePeriodKey } from 'utils/sharedGroups/periods';
-import { round2 } from 'utils/sharedGroups/splits';
+import { round2 } from 'utils/number';
 import { calculateMonthlyGroupSummary } from 'utils/sharedGroups/summary';
 
 export const AUTO_CONSOLIDATED_NOTE = '__auto_shared_consolidated__';

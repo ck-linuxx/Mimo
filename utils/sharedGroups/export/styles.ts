@@ -42,8 +42,22 @@ export const BASE_BORDER: CellStyle['border'] = {
 
 export const HEADER_STYLE: CellStyle = {
   font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } },
-  fill: { patternType: 'solid', fgColor: { rgb: '1F2937' } },
+  fill: { patternType: 'solid', fgColor: { rgb: '1E3A8A' } },
   alignment: { vertical: 'center', horizontal: 'center' },
+  border: BASE_BORDER,
+};
+
+export const TOTAL_COL_HEADER_STYLE: CellStyle = {
+  font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } },
+  fill: { patternType: 'solid', fgColor: { rgb: '5B21B6' } },
+  alignment: { vertical: 'center', horizontal: 'center' },
+  border: BASE_BORDER,
+};
+
+export const TOTAL_COL_CELL_STYLE: CellStyle = {
+  font: { bold: true, color: { rgb: '111827' } },
+  fill: { patternType: 'solid', fgColor: { rgb: 'DDD6FE' } },
+  alignment: { vertical: 'center', horizontal: 'right' },
   border: BASE_BORDER,
 };
 
@@ -61,7 +75,7 @@ export const SECTION_HEADER_STYLE: CellStyle = {
 
 export const TOTAL_ROW_STYLE: CellStyle = {
   font: { bold: true, sz: 11, color: { rgb: '111827' } },
-  fill: { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } },
+  fill: { patternType: 'solid', fgColor: { rgb: 'FDE68A' } },
   border: {
     top: { style: 'medium', color: { rgb: 'D97706' } },
     bottom: { style: 'medium', color: { rgb: 'D97706' } },

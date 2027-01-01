@@ -1,4 +1,4 @@
-import { round2 } from 'utils/sharedGroups/splits';
+import { round2 } from 'utils/number';
 import {
   BASE_BORDER,
   CURRENCY_FORMAT,

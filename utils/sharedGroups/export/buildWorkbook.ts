@@ -53,7 +53,7 @@ export function buildSharedGroupWorkbook(params: {
   let exportedYearCount = 0;
 
   for (let year = startYear; year <= endYear; year++) {
-    const { sheetRows, legendStartRowIdx, legendCount } = buildYearSheetRows({
+    const { sheetRows, bcMergeRowIndices } = buildYearSheetRows({
       year,
       group,
       members,
@@ -67,19 +67,18 @@ export function buildSharedGroupWorkbook(params: {
 
     ws['!cols'] = [
       { wch: 28 },
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 22 },
-      ...Array.from({ length: 12 }, () => ({ wch: 15 })),
+      { wch: 16 },
+      { wch: 16 },
+      ...Array.from({ length: 12 }, () => ({ wch: 14 })),
       { wch: 17 },
     ];
 
     ws['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 16 } },
-      { s: { r: legendStartRowIdx - 1, c: 1 }, e: { r: legendStartRowIdx - 1, c: 16 } },
-      ...Array.from({ length: legendCount }, (_, idx) => ({
-        s: { r: legendStartRowIdx + idx, c: 1 },
-        e: { r: legendStartRowIdx + idx, c: 16 },
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 15 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 15 } },
+      ...bcMergeRowIndices.map((r) => ({
+        s: { r, c: 1 },
+        e: { r, c: 2 },
       })),
     ];
 

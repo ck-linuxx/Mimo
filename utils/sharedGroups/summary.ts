@@ -10,7 +10,8 @@ import type {
 import { getMonthRange } from 'utils/calendar';
 import { isMemberActiveAt } from './members';
 import { formatPeriodKey } from './periods';
-import { getSplitsAtDate, parseSplitHistory, round2 } from './splits';
+import { round2 } from 'utils/number';
+import { getSplitsAtDate, parseSplitHistory } from './splits';
 
 /**
  * Filters a group's transactions for `(year, month)` enforcing non-cancelled status

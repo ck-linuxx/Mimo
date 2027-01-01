@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import type { SharedGroupMember } from 'types';
 import { PRESET_COLORS } from 'utils/categoryConstants';
 import { pickNextMemberColor } from 'utils/sharedGroups/members';
-import { computeEqualPercentages, round2 } from 'utils/sharedGroups/splits';
+import { round2 } from 'utils/number';
+import { computeEqualPercentages } from 'utils/sharedGroups/splits';
 
 function buildInitialPctInputs(
   activeMembers: SharedGroupMember[],

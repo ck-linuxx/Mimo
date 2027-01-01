@@ -3,7 +3,8 @@ import { db, expo } from 'db/client';
 import { sharedGroupMembers, sharedGroups, type SharedGroupMember } from 'db/schema';
 import { generateId } from 'utils/generateId';
 import { pickNextMemberColor } from 'utils/sharedGroups/members';
-import { appendSplitHistory, computeEqualPercentages, round2 } from 'utils/sharedGroups/splits';
+import { round2 } from 'utils/number';
+import { appendSplitHistory, computeEqualPercentages } from 'utils/sharedGroups/splits';
 import { syncConsolidatedTransactionsForGroup } from './consolidationService';
 import { resolvePeriodEffectiveFrom } from './periodHelpers';
 

@@ -18,6 +18,20 @@ const proxVencimento = addByFrequency(dataInicio, FrequencyEnum.Monthly, 1);
 
 ---
 
+### `number.ts`
+Funções puras de arredondamento e manipulação numérica.
+
+**Exportações:**
+- `round2(value)` — arredonda valores monetários ou percentuais para 2 casas decimais evitando drift de ponto flutuante (`Number.EPSILON`).
+
+**Uso:**
+```ts
+import { round2 } from 'utils/number';
+const valor = round2(10.005); // → 10.01
+```
+
+---
+
 ### `cardDueDate.ts`
 Função pura para calcular a data de vencimento da fatura de cartão de crédito.
 
