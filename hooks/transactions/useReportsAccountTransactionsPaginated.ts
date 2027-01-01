@@ -45,6 +45,7 @@ export function useReportsAccountTransactionsPaginated(
       const monthEndTs = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
 
       const baseWhere = and(
+        isNull(transactions.sharedGroupId),
         eq(transactions.accountId, accountId),
         eq(transactions.type, TransactionTypeEnum.Expense),
         ne(transactions.status, TransactionStatusEnum.Cancelled),

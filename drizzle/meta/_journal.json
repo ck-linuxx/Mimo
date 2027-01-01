@@ -120,6 +120,13 @@
       "when": 1791849225115,
       "tag": "0016_awesome_lionheart",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798731303813,
+      "tag": "0017_superb_angel",
+      "breakpoints": true
     }
   ]
 }

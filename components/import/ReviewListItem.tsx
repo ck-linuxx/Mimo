@@ -83,6 +83,16 @@ export function ReviewListItem({ item, onEdit, onDelete }: ReviewListItemProps) 
                 {isPaid ? 'Pago' : 'Pendente'}
               </Text>
             </View>
+            {item._edited?.sharedGroupId && (
+              <View
+                className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
+                style={{ backgroundColor: colors.primaryGold + '22' }}>
+                <Feather name="users" size={10} color={colors.primaryGold} />
+                <Text className="text-xs font-bold" style={{ color: colors.primaryGold }}>
+                  Rateio (Eu)
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 

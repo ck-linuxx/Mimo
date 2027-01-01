@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db } from 'db/client';
-import { and, eq, lte, asc, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, asc, sql } from 'drizzle-orm';
 import { transactions, categories, transactionGroups } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
@@ -37,6 +37,7 @@ export function usePendingTransactions(
       const cutoff = startOfTomorrow.getTime();
 
       const whereClause = and(
+        isNull(transactions.sharedGroupId),
         eq(transactions.status, TransactionStatusEnum.Pending),
         lte(transactions.date, cutoff),
       );

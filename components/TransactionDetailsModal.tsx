@@ -12,6 +12,8 @@ import { TransactionAttachmentsSection } from 'components/TransactionAttachments
 import { TransactionDetailsHeader } from 'components/TransactionDetailsHeader';
 import { BankDivergenceAccordion } from 'components/pluggy/BankDivergenceAccordion';
 import { LinkedPluggyTransactionsCard } from 'components/pluggy/LinkedPluggyTransactionsCard';
+import { LinkedSharedTransactionsCard } from 'components/sharedGroups/LinkedSharedTransactionsCard';
+import { SharedMemberDetailRow } from 'components/sharedGroups/SharedTransactionBadge';
 import { useAttachments } from 'hooks/useAttachments';
 import { useGroupPaidCount } from 'hooks/transactions/useGroupPaidCount';
 import { useGroupAttachments } from 'hooks/attachments/useGroupAttachments';
@@ -200,6 +202,10 @@ export function TransactionDetailsModal({
                   <View className="h-[1px] bg-light-icon-background dark:bg-dark-icon-background" />
                   <InfoRow icon={paymentIcon} label="Tipo de pagamento" value={paymentLabel} />
 
+                  {transaction.sharedMember && (
+                    <SharedMemberDetailRow sharedMember={transaction.sharedMember} />
+                  )}
+
                   {pluggyStaging && hasBankDivergence && (
                     <BankDivergenceAccordion
                       linkedItems={linkedPluggyItems}
@@ -250,9 +256,21 @@ export function TransactionDetailsModal({
                 annexes={annexes}
                 loadingAttachments={loadingAttachments}
                 loadingAnnexes={loadingAnnexes}
-                hasBottomMargin={linkedPluggyItems.length > 0}
+                hasBottomMargin={
+                  linkedPluggyItems.length > 0 || !!transaction.consolidatedSharedGroupId
+                }
                 onSelectAttachment={setSelectedAttachment}
               />
+
+              {transaction.consolidatedSharedGroupId && (
+                <View className={linkedPluggyItems.length > 0 ? 'mb-4' : undefined}>
+                  <LinkedSharedTransactionsCard
+                    sharedGroupId={transaction.consolidatedSharedGroupId}
+                    consolidatedPeriod={transaction.consolidatedPeriod ?? null}
+                    fallbackDate={transaction.date}
+                  />
+                </View>
+              )}
 
               {linkedPluggyItems.length > 0 && (
                 <LinkedPluggyTransactionsCard

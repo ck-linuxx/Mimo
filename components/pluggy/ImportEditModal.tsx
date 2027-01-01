@@ -7,6 +7,8 @@ import { useCurrencyInput } from 'utils/useCurrencyInput';
 import { useCategories } from 'hooks/useCategories';
 import { useAccounts } from 'hooks/useAccounts';
 import { useCards } from 'hooks/useCards';
+import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
+import { ImportSharedGroupSection } from 'components/sharedGroups/SharedExpenseSection';
 import { ActionButton } from 'components/ActionButton';
 import { AppButton } from 'components/AppButton';
 import { DatePicker } from 'components/DatePicker';
@@ -50,6 +52,9 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
   const [accountId, setAccountId] = useState<string | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+  const [isShared, setIsShared] = useState(false);
+  const [sharedGroupId, setSharedGroupId] = useState<string | null>(null);
+  const { data: sharedGroups } = useSharedGroups();
   const { displayValue, numericValue, onChange: onAmountChange } = useCurrencyInput(0);
 
   useEffect(() => {
@@ -64,6 +69,8 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
       setAccountId(bankAccount?.localAccountId ?? null);
       setCardId(bankAccount?.localCardId ?? null);
       setNotes('');
+      setIsShared(false);
+      setSharedGroupId(null);
       onAmountChange(String(Math.round(staging.amount * 100)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,6 +92,13 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
       if (foundAcc) targetName = foundAcc.name;
     }
 
+    const chosenGroup = isShared
+      ? sharedGroups.find((g) => g.group.id === sharedGroupId)?.group
+      : undefined;
+    if (chosenGroup) {
+      targetName = `${targetName} · Grupo: ${chosenGroup.name} (Eu)`;
+    }
+
     onConfirm(
       item.staging.id,
       {
@@ -97,6 +111,7 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
         accountId,
         cardId,
         notes: notes.trim() ? notes.trim() : null,
+        sharedGroupId: isShared ? sharedGroupId : null,
       },
       {
         description: finalDescription,
@@ -373,9 +388,24 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              style={[inputStyle, { marginBottom: 8 }]}
+              style={[inputStyle, { marginBottom: 12 }]}
               placeholder="Observações..."
               placeholderTextColor={colors.textSecondary}
+            />
+
+            <ImportSharedGroupSection
+              groups={sharedGroups}
+              isShared={isShared}
+              selectedGroupId={sharedGroupId}
+              onToggleShared={(next) => {
+                setIsShared(next);
+                if (next && !sharedGroupId) {
+                  setSharedGroupId(sharedGroups[0]?.group.id ?? null);
+                }
+              }}
+              onSelectGroupId={setSharedGroupId}
+              subtitle='Entra no grupo como usuário "Eu"'
+              compact
             />
           </ScrollView>
 

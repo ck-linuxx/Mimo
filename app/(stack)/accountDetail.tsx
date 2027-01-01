@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { db } from 'db/client';
-import { and, eq, inArray, lt } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { accounts, bankAccounts, transactions, type BankAccount } from 'db/schema';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
@@ -22,13 +22,9 @@ import { useAccountTransactionsPaginated } from 'hooks/transactions/useAccountTr
 import { useCardsPendingTotals } from 'hooks/transactions/useCardsPendingTotals';
 import { formatCurrency } from 'utils/formatCurrency';
 import { ACCOUNT_TYPE_LABELS } from 'utils/transactionLabels';
+import { MONTH_NAMES } from 'utils/billingCycle';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 import type { Account } from 'types';
-
-const MONTH_NAMES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
 
 export default function AccountDetailScreen() {
   const { theme } = useTheme();
@@ -112,6 +108,7 @@ export default function AccountDetailScreen() {
       .select({ amount: transactions.amount, type: transactions.type })
       .from(transactions)
       .where(and(
+        isNull(transactions.sharedGroupId),
         eq(transactions.accountId, id),
         eq(transactions.status, TransactionStatusEnum.Paid),
         lt(transactions.date, monthStartTs),
@@ -127,6 +124,7 @@ export default function AccountDetailScreen() {
         .select({ amount: transactions.amount, type: transactions.type })
         .from(transactions)
         .where(and(
+          isNull(transactions.sharedGroupId),
           inArray(transactions.cardId, linkedCardIds),
           eq(transactions.status, TransactionStatusEnum.Paid),
           lt(transactions.date, monthStartTs),

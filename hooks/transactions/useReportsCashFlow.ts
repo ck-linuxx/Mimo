@@ -43,6 +43,7 @@ export function useReportsCashFlow(year: number, month: number) {
       const start = new Date(year, month, 1, 0, 0, 0, 0).getTime();
       const end = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
       const baseWhere = and(
+        isNull(transactions.sharedGroupId),
         ne(transactions.status, TransactionStatusEnum.Cancelled),
         or(
           and(isNull(transactions.cardId), gte(transactions.date, start), lte(transactions.date, end)),

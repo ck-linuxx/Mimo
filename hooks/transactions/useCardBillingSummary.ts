@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, eq, gte, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
@@ -50,11 +50,13 @@ export function useCardBillingSummary(
       const whereClause =
         mode === 'pending-total'
           ? and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.cardId, cardId),
               eq(transactions.type, TransactionTypeEnum.Expense),
               eq(transactions.status, TransactionStatusEnum.Pending),
             )
           : and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.cardId, cardId),
               eq(transactions.type, TransactionTypeEnum.Expense),
               ne(transactions.status, TransactionStatusEnum.Cancelled),

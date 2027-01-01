@@ -21,6 +21,7 @@
   - **Modo privacidade:** Botão para ocultar todos os valores.
   - **Token brapi opcional:** Configurado em **Integrações → brapi**; sem token, o app usa apenas os dados da Pluggy.
 - **Metas Financeiras:** Acompanhamento de objetivos com progresso visual, aportes e resgates integrados às transações.
+- **Despesas Compartilhadas (Rateio de Contas):** Divisão de contas da casa entre o usuário (`"Eu"`, com alias/nome real editável) e pessoas fictícias, com cor exclusiva por participante, cálculo automático de quem pagou a mais e para quem transferir, arquivamento com histórico retroativo preservado, sincronização contínua com transação recorrente na listagem principal, importação direta como `"Eu"` e exportação anual estilizada para **Excel (`.xlsx`)** via compartilhamento nativo do sistema.
 - **Relatórios e Gráficos Interativos:** Visão consolidada de receitas vs. despesas, gastos por categoria, conta e cartão, assinaturas ativas e provisão futura.
 - **Backup e Importação:** Exportação/importação de banco SQLite (`.db`), JSON e extratos OFX/CSV.
 - **Segurança e Aparência:** Bloqueio por biometria ( Impressão Digital / Face ID ), temas Claro e Escuro persistidos localmente com tipografia **Inter** e layout responsivo completo para **celulares e tablets** (incluindo modo horizontal / *notebook mode* com navegação lateral e grades em 2 colunas).
@@ -194,6 +195,77 @@ A integração com a Pluggy foi desenhada para uso pessoal no modelo *Client-Sid
 
 ---
 
+## 🤝 Fluxo de Despesas Compartilhadas (Rateio de Contas)
+
+O módulo de **Despesas Compartilhadas** (acessível na aba **Configurações → Rateio / Despesas Compartilhadas**) permite dividir despesas coletivas (como aluguel, luz, internet, mercado e compras parceladas) entre você e outras pessoas fictícias sem poluir seu orçamento individual nem duplicar tabelas de transações.
+
+### Arquitetura e Sincronização com a Listagem Principal
+
+```mermaid
+flowchart TD
+    SG["Grupo Compartilhado<br/>(shared_groups + histórico de %)"]
+    SGM["Participantes Coloridos<br/>('Eu' com Alias livre + Pessoas + archivedAt)"]
+    TX_GROUP["Contas Internas do Grupo<br/>(transactions com sharedGroupId != null)<br/>Ocultas da listagem principal"]
+    CALC["Motor Mensal de Rateio<br/>(Cota, Já Pagou, Saldo e Transferências)"]
+    TX_REC["Série Recorrente Consolidada na Lista Principal<br/>(transaction_groups + transactions recorrentes)<br/>Valor sincronizado = Cota do Usuário"]
+    MODAL["TransactionDetailsModal<br/>(Card paginado 'Contas do Rateio')"]
+    XLSX["Exportação Excel (.xlsx)<br/>(Filtro De/Até Anos + Colunas Jan..Dez + Share Nativo)"]
+
+    SG --> SGM
+    SG --> TX_GROUP
+    SGM --> TX_GROUP
+    TX_GROUP --> CALC
+    SGM --> CALC
+    CALC --> TX_REC
+    TX_REC --> MODAL
+    CALC --> XLSX
+```
+
+### Como o Fluxo Funciona Passo a Passo
+
+```mermaid
+sequenceDiagram
+    actor User as Usuário
+    participant Settings as Configurações / Grupo
+    participant Form as Adicionar / Editar / Importar
+    participant Engine as sharedGroupService
+    participant MainList as Listagem Principal (Transações)
+
+    User->>Settings: Cria grupo ("Eu" com Alias livre + participantes com cores)
+    Settings->>Engine: Distribui % inicial (100 / N) e salva snapshot histórico
+    User->>Form: Lança, move ou importa conta (à vista, parcelada ou recorrente)
+    Form->>Engine: Grava sharedGroupId + pessoa responsável na conta
+    Engine->>MainList: Oculta a conta individual da listagem principal
+    Engine->>MainList: Cria ou atualiza a transação recorrente consolidada (atual e futuras)
+    User->>MainList: Abre detalhes da transação consolidada ("Rateio")
+    MainList-->>User: Exibe todas as contas do grupo no mês + para quem enviar
+    User->>Settings: Toca em Exportar Excel e seleciona o range de anos (De / Até)
+    Settings-->>User: Gera .xlsx colorido por ano (colunas Jan..Dez) e abre Share do sistema
+```
+
+### Regras de Negócio Principais
+
+1. **Participante `"Eu"`, Alias Editável e Cores por Pessoa:**
+   - Ao criar qualquer grupo, o usuário do app é incluído automaticamente como `"Eu"` (`isOwner = true`), podendo definir livremente um **Alias com seu nome real** a qualquer momento. Na tela do grupo o nome aparece como `"<Seu Alias> (Eu)"` e, na planilha Excel compartilhada, aparece apenas `"<Seu Alias>"` para evitar qualquer confusão entre quem receber o arquivo.
+   - Cada participante possui uma **cor individual** que separa visualmente seus cards, chips nas transações, transferências e blocos na planilha Excel.
+2. **Cálculo de Saldo Individual e Transferências (`Para quem enviar`):**
+   - Para cada mês, calcula-se quanto cada participante ativo desembolsou em contas no próprio nome (`pago`) e quanto deveria pagar conforme sua porcentagem vigente (`cota = Total do Mês × %`).
+   - $\text{Saldo} = \text{Pago} - \text{Cota}$: saldo **positivo** indica quem pagou a mais (tem a receber) e saldo **negativo** indica quem deve pagar. Um algoritmo *min-cash-flow* gera automaticamente quem deve transferir quanto para quem.
+3. **Arquivamento com Histórico Retroativo (`archivedAt`):**
+   - Ao arquivar um participante, a data do arquivamento é salva e as porcentagens futuras são redistribuídas entre os ativos restantes.
+   - Todas as transações até `archivedAt` permanecem visíveis e calculadas com a porcentagem da época; transações com data posterior a `archivedAt` (incluindo parcelas ou recorrências futuras no nome daquele participante) são automaticamente ignoradas.
+4. **Vínculo com Transação Recorrente na Listagem Principal:**
+   - O grupo mantém uma **série recorrente mensal** na listagem principal sempre atualizada com a cota que cabe ao usuário pagar, exibindo no `TransactionDetailsModal` o card paginado com todas as contas que compõem aquele valor (no mesmo padrão das transações importadas).
+   - Caso você já possua uma transação recorrente manual na listagem principal, é possível vinculá-la ao grupo — propagando o vínculo automaticamente para a ocorrência do mês escolhido e **todas as ocorrências futuras**.
+5. **Inclusão, Edição e Importação:**
+   - **Adicionar Transação:** checkbox para enviar ao grupo e escolher a pessoa responsável na conta, propagando para todas as ocorrências em compras parceladas ou recorrentes.
+   - **Editar Transação:** permite alterar a categoria e mover uma transação existente para dentro (ou fora) de um grupo conforme o escopo (`Apenas esta`, `Esta e futuras`, `Todas do grupo`), removendo-a da listagem principal.
+   - **Importação (OFX/CSV e Pluggy):** opção de importar lançamentos diretamente para um grupo compartilhado atribuindo-os automaticamente ao participante `"Eu"`.
+6. **Exportação para Excel (`.xlsx`) por Ano:**
+   - Permite selecionar o intervalo de anos (`De` / `Até`), gerando **1 aba por ano** com os **12 meses em colunas (`Jan`..`Dez`) + `Total Ano`**, identificando parcelas no formato `Parcelada (2 de 12x)`, blocos coloridos de resumo por pessoa, tabela `PARA QUEM ENVIAR`, legenda explicativa dos campos e abertura imediata da bandeja nativa de compartilhamento do sistema operacional.
+
+---
+
 ## 📂 Estrutura de Pastas
 
 Cada módulo principal possui seu próprio arquivo `CLAUDE.md` com documentação detalhada de arquitetura e regras de negócio:
@@ -208,17 +280,21 @@ Cada módulo principal possui seu próprio arquivo `CLAUDE.md` com documentaçã
 │   ├── investments/     # Cards, filtros, alocação e gráfico de proventos da carteira
 │   ├── import/          # Componentes de importação de arquivos OFX/CSV/Backup
 │   ├── pluggy/          # Modais e itens da Caixa de Entrada Pluggy (BankMappingModal, ImportEditModal, etc.)
-│   └── reports/         # Cards analíticos da tela de Relatórios
+│   ├── reports/         # Cards analíticos da tela de Relatórios
+│   └── sharedGroups/    # Modais de rateio, vínculo recorrente, exportação Excel e card de contas vinculadas
 ├── constants/           # Chaves de cache do React Query e rotas de API
 ├── db/                  # Cliente SQLite e definição de tabelas (Drizzle ORM)
 ├── drizzle/             # Arquivos SQL de migração versionados
-├── hooks/               # Hooks de acesso a dados, responsividade (useBreakpoint) e integração Pluggy
+├── hooks/
+│   └── sharedGroups/    # Hooks paginados DB-level e exportação Excel de grupos compartilhados
 ├── services/
 │   ├── brapi/           # Cliente brapi.dev (cotações, histórico, proventos) e token seguro
-│   └── pluggy/          # Cliente HTTP Pluggy, autenticação, sync incremental, conciliação e background task
+│   ├── pluggy/          # Cliente HTTP Pluggy, autenticação, sync incremental, conciliação e background task
+│   └── sharedGroups/    # Serviço transacional de grupos compartilhados, arquivamento e sync recorrente
 ├── themes/              # Paletas Light/Dark e contexto de tema
 ├── types/               # Tipagens TypeScript e enums globais
-└── utils/               # Formatadores, cálculo de fatura (cardDueDate, billingCycle) e mappers da Pluggy
+└── utils/
+    └── sharedGroups/    # Motor puro de cálculo de rateio retroativo e gerador de planilhas .xlsx estilizadas
 ```
 
 ---

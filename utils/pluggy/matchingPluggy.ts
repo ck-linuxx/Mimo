@@ -116,6 +116,7 @@ export function findMatchCandidates(
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             isNull(transactions.externalId),
             ne(transactions.status, 'cancelled'),
             eq(transactions.type, staging.type),
@@ -183,6 +184,7 @@ export function searchManualLinkTargets(
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             isNull(transactions.externalId),
             ne(transactions.status, 'cancelled'),
             eq(transactions.type, staging.type)
@@ -246,6 +248,7 @@ export function searchManualLinkTargetsByMonth(
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             ne(transactions.status, 'cancelled'),
             eq(transactions.type, staging.type),
             gte(transactions.date, monthStart),

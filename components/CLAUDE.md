@@ -845,3 +845,14 @@ import { MonthNavigator } from 'components/MonthNavigator';
 
 
 
+
+---
+
+## Catálogo de Campos de Formulário (`components/form/`)
+
+Componentes genéricos reutilizáveis em formulários e modais do app. **Sempre consulte aqui antes de criar campos ou modais manuais.**
+
+- `FormField.tsx`: **O que faz:** Bloco padrão de campo com rótulo, sufixo `(opcional)`, dica (`hint`) e mensagem de erro. **Props-chave:** `label`, `optional?`, `hint?`, `error?`, `className?`, `children`. **Usado em:** `sharedGroupCreate.tsx`, `sharedGroupEdit.tsx`, `DraftParticipantsList`, `OwnerProfileField`, `GroupDefaultsFields`, `GroupAppearanceFields`. **Não recriar:** Não montar `<View className="mb-6"><Text className="mb-3 ...">` manualmente para rótulos de formulário.
+- `FormTextField.tsx`: **O que faz:** Caixa de texto temada com suporte a borda de erro, multiline e variante compacta (`inline`) para dentro de cards. **Props-chave:** `value`, `onChangeText`, `placeholder?`, `maxLength?`, `hasError?`, `multiline?`, `variant?: 'card' | 'inline'`. **Usado em:** `sharedGroupCreate.tsx`, `sharedGroupEdit.tsx`, `MemberEditorCard`. **Não recriar:** Não estilizar `<RNTextInput>` dentro de `<View className="h-[52px] rounded-2xl ...">` manualmente.
+- `SelectorField.tsx`: **O que faz:** Linha interativa "ícone + título/subtítulo + chevron" para abrir telas de seleção (`selectionStore`), com botão opcional "Remover". **Props-chave:** `placeholder`, `placeholderIcon`, `selectedLabel?`, `selectedSubLabel?`, `selectedIcon?`, `selectedColor?`, `onPress`, `onClear?`, `clearLabel?`. **Usado em:** `GroupDefaultsFields`. **Não recriar:** Não montar `<TouchableOpacity>` manual com ícone, chevron e link de remoção para selecionar categoria, conta ou entidade.
+- `ModalShell.tsx`: **O que faz:** Container modal animado (`SPRING_MODAL`) com backdrop dismiss, título/subtítulo e layouts `center` ou `responsive`. **Props-chave:** `visible`, `onClose`, `title`, `subtitle?`, `disabled?`, `layout?: 'center' | 'responsive'`, `maxWidth?`, `maxHeight?`. **Usado em:** `ManageMemberPercentagesModal`, `SharedSettlementLinkModal`, `ExportSharedExcelModal`. **Não recriar:** Não duplicar `<Modal>` + `useSharedValue` + `withSpring(..., SPRING_MODAL)` + backdrop nos novos modais.

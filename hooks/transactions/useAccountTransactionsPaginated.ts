@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, desc, eq, gte, inArray, lte, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { categories, transactionGroups, transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
@@ -61,6 +61,7 @@ export function useAccountTransactionsPaginated(
           : eq(transactions.accountId, accountId);
 
       const baseWhere = and(
+        isNull(transactions.sharedGroupId),
         ne(transactions.status, TransactionStatusEnum.Cancelled),
         gte(transactions.date, monthStartTs),
         lte(transactions.date, monthEndTs),

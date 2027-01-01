@@ -4,6 +4,8 @@ import {
   accounts,
   cards,
   financialGoals,
+  sharedGroups,
+  sharedGroupMembers,
   transactionGroups,
   transactions,
   attachments,
@@ -15,6 +17,8 @@ export function buildBackup(): { backup: BackupJSON; counts: BackupCounts } {
   const accountsRows = db.select().from(accounts).all();
   const cardsRows = db.select().from(cards).all();
   const financialGoalsRows = db.select().from(financialGoals).all();
+  const sharedGroupsRows = db.select().from(sharedGroups).all();
+  const sharedGroupMembersRows = db.select().from(sharedGroupMembers).all();
   const transactionGroupsRows = db.select().from(transactionGroups).all();
   const transactionsRows = db.select().from(transactions).all();
   const attachmentsRows = db.select().from(attachments).all();
@@ -30,6 +34,8 @@ export function buildBackup(): { backup: BackupJSON; counts: BackupCounts } {
       accounts: accountsRows,
       cards: cardsRows,
       financialGoals: financialGoalsRows,
+      sharedGroups: sharedGroupsRows,
+      sharedGroupMembers: sharedGroupMembersRows,
       transactionGroups: transactionGroupsRows,
       transactions: transactionsRows,
       attachmentsMeta,
@@ -41,6 +47,8 @@ export function buildBackup(): { backup: BackupJSON; counts: BackupCounts } {
     accounts: accountsRows.length,
     cards: cardsRows.length,
     financialGoals: financialGoalsRows.length,
+    sharedGroups: sharedGroupsRows.length,
+    sharedGroupMembers: sharedGroupMembersRows.length,
     transactionGroups: transactionGroupsRows.length,
     transactions: transactionsRows.length,
     attachmentsMeta: attachmentsMeta.length,

@@ -43,6 +43,7 @@ export function useReportsBudgetHealth(year: number, month: number) {
           .from(transactions)
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               ne(transactions.status, TransactionStatusEnum.Cancelled),
               or(
                 and(isNull(transactions.cardId), gte(transactions.date, start), lte(transactions.date, end)),

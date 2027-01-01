@@ -5,6 +5,8 @@ import {
   accounts,
   cards,
   financialGoals,
+  sharedGroups,
+  sharedGroupMembers,
   transactionGroups,
   transactions,
   attachments,
@@ -30,6 +32,8 @@ export function useRestoreBackup() {
         dbTx.delete(attachments).run();
         dbTx.delete(transactions).run();
         dbTx.delete(transactionGroups).run();
+        dbTx.delete(sharedGroupMembers).run();
+        dbTx.delete(sharedGroups).run();
         dbTx.delete(financialGoals).run();
         dbTx.delete(cards).run();
         dbTx.delete(accounts).run();
@@ -58,6 +62,23 @@ export function useRestoreBackup() {
         if (data.financialGoals.length > 0) {
           for (let i = 0; i < data.financialGoals.length; i += BATCH_SIZE) {
             dbTx.insert(financialGoals).values(data.financialGoals.slice(i, i + BATCH_SIZE)).run();
+          }
+        }
+
+        const backupSharedGroups = data.sharedGroups ?? [];
+        if (backupSharedGroups.length > 0) {
+          for (let i = 0; i < backupSharedGroups.length; i += BATCH_SIZE) {
+            dbTx.insert(sharedGroups).values(backupSharedGroups.slice(i, i + BATCH_SIZE)).run();
+          }
+        }
+
+        const backupSharedMembers = data.sharedGroupMembers ?? [];
+        if (backupSharedMembers.length > 0) {
+          for (let i = 0; i < backupSharedMembers.length; i += BATCH_SIZE) {
+            dbTx
+              .insert(sharedGroupMembers)
+              .values(backupSharedMembers.slice(i, i + BATCH_SIZE))
+              .run();
           }
         }
 

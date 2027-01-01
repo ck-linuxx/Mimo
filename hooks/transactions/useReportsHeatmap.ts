@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import { db } from 'db/client';
-import { and, gte, lte, ne, sql } from 'drizzle-orm';
+import { and, gte, isNull, lte, ne, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 
@@ -40,6 +40,7 @@ export function useReportsHeatmap(year: number, month: number) {
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             gte(transactions.date, start),
             lte(transactions.date, end),
             ne(transactions.status, TransactionStatusEnum.Cancelled),

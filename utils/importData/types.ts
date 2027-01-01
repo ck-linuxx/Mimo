@@ -17,6 +17,7 @@ export interface ImportedTransaction {
     date: number;
     status: TransactionStatusEnum;
     categoryId: string | null;
+    sharedGroupId: string | null;
   }>;
 }
 

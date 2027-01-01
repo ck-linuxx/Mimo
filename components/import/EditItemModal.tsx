@@ -9,11 +9,12 @@ import Animated, {
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from 'themes';
 import { darkColors, lightColors } from 'themes/colors';
+import { SPRING_MODAL } from 'constants/animations';
 import { useCurrencyInput } from 'utils/useCurrencyInput';
+import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
+import { ImportSharedGroupSection } from 'components/sharedGroups/SharedExpenseSection';
 import { TransactionTypeEnum, TransactionStatusEnum } from 'types';
 import type { ImportedTransaction } from 'utils/importData/types';
-
-const SPRING_MODAL = { damping: 55, stiffness: 700 } as const;
 
 interface EditItemModalProps {
   visible: boolean;
@@ -48,6 +49,9 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
   const [type, setType] = useState<TransactionTypeEnum>(TransactionTypeEnum.Expense);
   const [status, setStatus] = useState<TransactionStatusEnum>(TransactionStatusEnum.Paid);
   const [dateStr, setDateStr] = useState('');
+  const [isShared, setIsShared] = useState(false);
+  const [sharedGroupId, setSharedGroupId] = useState<string | null>(null);
+  const { data: sharedGroups } = useSharedGroups();
   const { displayValue, numericValue, onChange: onAmountChange } = useCurrencyInput(0);
 
   const scale = useSharedValue(0.85);
@@ -66,6 +70,9 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
       setType(finalType);
       setStatus(finalStatus);
       setDateStr(tsToDateStr(finalDate));
+      const existingSharedId = item._edited?.sharedGroupId ?? null;
+      setIsShared(!!existingSharedId);
+      setSharedGroupId(existingSharedId);
       onAmountChange(String(Math.round(finalAmount * 100)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +98,7 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
       type,
       status,
       date: ts ?? item._edited?.date ?? item.date,
+      sharedGroupId: isShared ? sharedGroupId : null,
     };
     onSave(item._localId, updates);
     onClose();
@@ -219,6 +227,19 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
                 );
               })}
             </View>
+
+            <ImportSharedGroupSection
+              groups={sharedGroups}
+              isShared={isShared}
+              selectedGroupId={sharedGroupId}
+              onToggleShared={(next) => {
+                setIsShared(next);
+                if (next && !sharedGroupId) {
+                  setSharedGroupId(sharedGroups[0]?.group.id ?? null);
+                }
+              }}
+              onSelectGroupId={setSharedGroupId}
+            />
           </ScrollView>
 
           <TouchableOpacity

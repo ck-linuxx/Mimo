@@ -51,6 +51,7 @@ export function useReportsCategoryTransactionsPaginated(
           : eq(transactions.categoryId, categoryId);
 
       const baseWhere = and(
+        isNull(transactions.sharedGroupId),
         categoryFilter,
         eq(transactions.type, TransactionTypeEnum.Expense),
         ne(transactions.status, TransactionStatusEnum.Cancelled),

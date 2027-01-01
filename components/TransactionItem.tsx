@@ -12,6 +12,7 @@ import { TransactionDetailsModal } from 'components/TransactionDetailsModal';
 import { ReceiptModal } from 'components/ReceiptModal';
 import type { TransactionWithCategory, EditScope } from 'types';
 import { formatCurrency } from 'utils/formatCurrency';
+import { SharedTransactionBadge } from 'components/sharedGroups/SharedTransactionBadge';
 
 interface TransactionItemProps {
   transaction: TransactionWithCategory;
@@ -100,6 +101,9 @@ export function TransactionItem({
         preSelectedScope: scope,
         currentStatus: transaction.status,
         currentIsSubscription: transaction.isSubscription ? 'true' : 'false',
+        currentSharedGroupId: transaction.sharedGroupId ?? '',
+        currentSharedMemberId: transaction.sharedMemberId ?? '',
+        currentConsolidatedSharedGroupId: transaction.consolidatedSharedGroupId ?? '',
       },
     });
   };
@@ -241,6 +245,10 @@ export function TransactionItem({
                     </Text>
                   </View>
                 )}
+                <SharedTransactionBadge
+                  consolidatedSharedGroupId={transaction.consolidatedSharedGroupId}
+                  sharedMember={transaction.sharedMember}
+                />
               </View>
 
               <Text

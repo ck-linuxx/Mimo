@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, ne } from 'drizzle-orm';
 import { accounts, transactions } from 'db/schema';
 import { TransactionTypeEnum, TransactionStatusEnum } from 'types';
 
@@ -54,6 +54,7 @@ export function useAccountBalance(accountId: string | null): UseAccountBalanceRe
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             eq(transactions.accountId, accountId),
             ne(transactions.status, TransactionStatusEnum.Cancelled),
             gte(transactions.date, startOfMonth),

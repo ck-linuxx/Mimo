@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
@@ -37,6 +37,7 @@ export function useCardsPendingTotals(cardIds: string[] | undefined): UseCardsPe
         .from(transactions)
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             inArray(transactions.cardId, safeIds),
             eq(transactions.type, TransactionTypeEnum.Expense),
             eq(transactions.status, TransactionStatusEnum.Pending),

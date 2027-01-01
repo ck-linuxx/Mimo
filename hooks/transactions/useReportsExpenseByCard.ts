@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import { db } from 'db/client';
-import { and, eq, gte, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
 import { cards, transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
@@ -61,6 +61,7 @@ export function useReportsExpenseByCard(
           .from(transactions)
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               gte(transactions.date, startTs),
               lte(transactions.date, endTs),
               eq(transactions.type, TransactionTypeEnum.Expense),

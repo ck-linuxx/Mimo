@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import { db } from 'db/client';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { transactions, transactionGroups } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum, FrequencyEnum, GroupTypeEnum } from 'types';
 
@@ -61,6 +61,7 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
           .from(transactions)
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               gte(transactions.date, histStart),
               lte(transactions.date, histEnd),
               eq(transactions.status, TransactionStatusEnum.Paid),
@@ -102,6 +103,7 @@ export function useReportsNetWorth(months: number, refYear?: number, refMonth?: 
           .leftJoin(transactionGroups, eq(transactions.transactionGroupId, transactionGroups.id))
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               gte(transactions.date, curStart),
               lte(transactions.date, curEnd),
               eq(transactions.status, TransactionStatusEnum.Pending),

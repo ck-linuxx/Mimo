@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 import { categories, transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 import { getMonthsAgoStartTs } from 'utils/billingCycle';
@@ -55,6 +55,7 @@ export function useCardCategoryTotals(
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .where(
           and(
+            isNull(transactions.sharedGroupId),
             eq(transactions.cardId, cardId),
             eq(transactions.type, TransactionTypeEnum.Expense),
             eq(transactions.status, TransactionStatusEnum.Paid),

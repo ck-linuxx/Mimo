@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, desc, eq, gte, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
 import { categories, transactionGroups, transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
@@ -52,10 +52,12 @@ export function useCardBillingTransactions(
       const baseWhere =
         mode === 'pending'
           ? and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.cardId, cardId),
               eq(transactions.status, TransactionStatusEnum.Pending),
             )
           : and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.cardId, cardId),
               ne(transactions.status, TransactionStatusEnum.Cancelled),
               gte(transactions.date, cycleStartTs!),

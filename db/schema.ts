@@ -87,6 +87,36 @@ export const financialGoals = sqliteTable('financial_goals', {
   updatedAt: integer('updated_at').notNull(),
 });
 
+export const sharedGroups = sqliteTable('shared_groups', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  name: text('name').notNull(),
+  description: text('description'),
+  icon: text('icon'),
+  color: text('color'),
+  categoryId: text('category_id').references(() => categories.id, { onDelete: 'set null' }),
+  accountId: text('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  splitHistoryJson: text('split_history_json').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const sharedGroupMembers = sqliteTable('shared_group_members', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  groupId: text('group_id')
+    .notNull()
+    .references(() => sharedGroups.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  alias: text('alias'),
+  isOwner: integer('is_owner', { mode: 'boolean' }).notNull().default(false),
+  percentage: real('percentage').notNull(),
+  color: text('color').notNull(),
+  archivedAt: integer('archived_at'),
+  createdAt: integer('created_at').notNull(),
+}, (table) => ({
+  groupIdx: index('shared_group_members_group_idx').on(table.groupId),
+}));
+
 export const transactionGroups = sqliteTable('transaction_groups', {
   id: text('id').primaryKey().$defaultFn(generateId),
   type: text('type', { enum: groupTypes }).notNull(),
@@ -97,6 +127,9 @@ export const transactionGroups = sqliteTable('transaction_groups', {
   accountId: text('account_id').references(() => accounts.id),
   cardId: text('card_id').references(() => cards.id),
   goalId: text('goal_id').references(() => financialGoals.id),
+  sharedGroupId: text('shared_group_id'),
+  sharedMemberId: text('shared_member_id'),
+  consolidatedSharedGroupId: text('consolidated_shared_group_id'),
   frequency: text('frequency', { enum: frequencies }),
   totalInstallments: integer('total_installments'),
   startDate: integer('start_date').notNull(),
@@ -126,6 +159,10 @@ export const transactions = sqliteTable('transactions', {
   source: text('source', { enum: transactionSources }).notNull().default('manual'),
   externalId: text('external_id'),
   externalStatus: text('external_status'),
+  sharedGroupId: text('shared_group_id'),
+  sharedMemberId: text('shared_member_id'),
+  consolidatedSharedGroupId: text('consolidated_shared_group_id'),
+  consolidatedPeriod: text('consolidated_period'),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 }, (table) => ({
@@ -133,6 +170,11 @@ export const transactions = sqliteTable('transactions', {
   categoryIdx: index('transactions_category_idx').on(table.categoryId),
   statusIdx: index('transactions_status_idx').on(table.status),
   externalIdIdx: uniqueIndex('transactions_external_id_idx').on(table.externalId),
+  sharedGroupIdx: index('transactions_shared_group_idx').on(table.sharedGroupId),
+  consolidatedGroupPeriodIdx: uniqueIndex('transactions_consolidated_group_period_idx').on(
+    table.consolidatedSharedGroupId,
+    table.consolidatedPeriod
+  ),
 }));
 
 export type Category = typeof categories.$inferSelect;
@@ -146,6 +188,12 @@ export type NewCard = typeof cards.$inferInsert;
 
 export type FinancialGoal = typeof financialGoals.$inferSelect;
 export type NewFinancialGoal = typeof financialGoals.$inferInsert;
+
+export type SharedGroup = typeof sharedGroups.$inferSelect;
+export type NewSharedGroup = typeof sharedGroups.$inferInsert;
+
+export type SharedGroupMember = typeof sharedGroupMembers.$inferSelect;
+export type NewSharedGroupMember = typeof sharedGroupMembers.$inferInsert;
 
 export type TransactionGroup = typeof transactionGroups.$inferSelect;
 export type NewTransactionGroup = typeof transactionGroups.$inferInsert;

@@ -10,11 +10,12 @@ import { Feather } from '@expo/vector-icons';
 import { db } from 'db/client';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { eq } from 'drizzle-orm';
 import { transactions, transactionGroups, financialGoals } from 'db/schema';
 import { generateId } from 'utils/generateId';
 import { ScreenWrapper, useTabBarPadding } from 'components/ScreenWrapper';
+import { ScreenHeader } from 'components/ScreenHeader';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import {
   TransactionTypeEnum,
@@ -39,6 +40,9 @@ import {
 } from 'utils/transactionLabels';
 import { computeCardDueDate } from 'utils/cardDueDate';
 import { EntityIcon } from 'components/bank/BankLogo';
+import { syncConsolidatedTransactionsForGroup } from 'services/sharedGroups/sharedGroupService';
+import { SharedExpenseSection } from 'components/sharedGroups/SharedExpenseSection';
+import { useTransactionSharedGroup } from 'hooks/sharedGroups/useTransactionSharedGroup';
 
 interface FormValues {
   type: TransactionTypeEnum;
@@ -50,6 +54,9 @@ interface FormValues {
   cardId: string;
   goalId: string;
   goalWithdraw: boolean;
+  isShared: boolean;
+  sharedGroupId: string;
+  sharedMemberId: string;
   paymentType: PaymentType;
   installments: number;
   frequency: FrequencyEnum | '';
@@ -69,6 +76,9 @@ const formSchema = z
     cardId: z.string(),
     goalId: z.string(),
     goalWithdraw: z.boolean(),
+    isShared: z.boolean(),
+    sharedGroupId: z.string(),
+    sharedMemberId: z.string(),
     paymentType: z.union([z.literal('single'), z.enum(GroupTypeEnum)]),
     installments: z.number(),
     frequency: z.union([z.enum(FrequencyEnum), z.literal('')]),
@@ -91,6 +101,20 @@ const formSchema = z
         path: ['frequency'],
       });
     }
+    if (data.isShared && !data.sharedGroupId) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Selecione o grupo compartilhado',
+        path: ['sharedGroupId'],
+      });
+    }
+    if (data.isShared && !data.sharedMemberId) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Selecione a pessoa que está com esta transação na conta',
+        path: ['sharedMemberId'],
+      });
+    }
   });
 
 const defaultValues: FormValues = {
@@ -103,6 +127,9 @@ const defaultValues: FormValues = {
   cardId: '',
   goalId: '',
   goalWithdraw: false,
+  isShared: false,
+  sharedGroupId: '',
+  sharedMemberId: '',
   paymentType: 'single',
   installments: 2,
   frequency: '',
@@ -111,11 +138,18 @@ const defaultValues: FormValues = {
   isSubscription: false,
 };
 
-export default function AddTransaction() {
+export interface AddTransactionFormProps {
+  stackSharedGroupId?: string;
+}
+
+export function AddTransactionForm({ stackSharedGroupId }: AddTransactionFormProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
   const { alertConfig, visible, hideAlert, showSuccess, showError, showWarning } = useCustomAlert();
   const router = useRouter();
+  const params = useLocalSearchParams<{ sharedGroupId?: string }>();
+  const effectiveSharedGroupId = stackSharedGroupId ?? params.sharedGroupId;
+  const isStackMode = Boolean(stackSharedGroupId);
   const { formMaxWidth, isNotebookMode } = useBreakpoint();
   const tabBarPadding = useTabBarPadding();
 
@@ -138,7 +172,7 @@ export default function AddTransaction() {
         return;
       }
 
-      if (!value.accountId && !value.cardId) {
+      if (!value.isShared && !value.accountId && !value.cardId) {
         showWarning(
           'Selecione um método de pagamento',
           value.type === TransactionTypeEnum.Income
@@ -148,10 +182,22 @@ export default function AddTransaction() {
         return;
       }
 
+      if (value.isShared && value.sharedMemberId) {
+        if (!isSelectedMemberActiveAt(value.sharedMemberId, value.date.getTime())) {
+          showError(
+            'Participante arquivado nesta data',
+            'Selecione uma pessoa ativa na data da transação para que a conta seja contabilizada no grupo.',
+          );
+          return;
+        }
+      }
+
       try {
         const now = Date.now();
         const paidAt = value.status === TransactionStatusEnum.Paid ? now : null;
         const goalSign = value.goalWithdraw ? -1 : 1;
+        const resolvedSharedGroupId = value.isShared ? (value.sharedGroupId || null) : null;
+        const resolvedSharedMemberId = value.isShared ? (value.sharedMemberId || null) : null;
 
         if (value.paymentType === 'single') {
           const dueDate = selectedCard
@@ -172,6 +218,8 @@ export default function AddTransaction() {
             cardId: value.cardId || null,
             goalId: value.goalId || null,
             goalWithdraw: !!value.goalId && value.goalWithdraw,
+            sharedGroupId: resolvedSharedGroupId,
+            sharedMemberId: resolvedSharedMemberId,
             isSubscription: value.isSubscription,
             createdAt: now,
             updatedAt: now,
@@ -207,6 +255,8 @@ export default function AddTransaction() {
               accountId: value.accountId || null,
               cardId: value.cardId || null,
               goalId: value.goalId || null,
+              sharedGroupId: resolvedSharedGroupId,
+              sharedMemberId: resolvedSharedMemberId,
               totalInstallments: value.installments,
               startDate: value.date.getTime(),
               createdAt: now,
@@ -232,6 +282,8 @@ export default function AddTransaction() {
                 cardId: value.cardId || null,
                 goalId: value.goalId || null,
                 goalWithdraw: !!value.goalId && value.goalWithdraw,
+                sharedGroupId: resolvedSharedGroupId,
+                sharedMemberId: resolvedSharedMemberId,
                 transactionGroupId: groupId,
                 installmentNumber: i,
                 isSubscription: value.isSubscription,
@@ -265,6 +317,8 @@ export default function AddTransaction() {
               accountId: value.accountId || null,
               cardId: value.cardId || null,
               goalId: value.goalId || null,
+              sharedGroupId: resolvedSharedGroupId,
+              sharedMemberId: resolvedSharedMemberId,
               frequency: value.frequency as FrequencyEnum,
               startDate: value.date.getTime(),
               createdAt: now,
@@ -289,6 +343,8 @@ export default function AddTransaction() {
                 cardId: value.cardId || null,
                 goalId: value.goalId || null,
                 goalWithdraw: !!value.goalId && value.goalWithdraw,
+                sharedGroupId: resolvedSharedGroupId,
+                sharedMemberId: resolvedSharedMemberId,
                 transactionGroupId: groupId,
                 isSubscription: value.isSubscription,
                 createdAt: now,
@@ -309,6 +365,18 @@ export default function AddTransaction() {
           });
         }
 
+        if (resolvedSharedGroupId) {
+          syncConsolidatedTransactionsForGroup(resolvedSharedGroupId);
+        }
+
+        if (isStackMode) {
+          showSuccess('Transação criada com sucesso!', undefined, 1200);
+          setTimeout(() => {
+            router.back();
+          }, 1250);
+          return;
+        }
+
         showSuccess('Transação criada com sucesso!');
         form.reset();
         setAmountDisplay('');
@@ -317,6 +385,7 @@ export default function AddTransaction() {
         setSelectedAccount(null);
         setSelectedCard(null);
         setSelectedGoal(null);
+        resetSharedGroup();
         setInstallmentsDisplay('2');
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Erro inesperado';
@@ -352,23 +421,52 @@ export default function AddTransaction() {
     [],
   );
 
+  const {
+    selectedSharedGroup,
+    groupMembers,
+    applySharedGroupSelection,
+    resetSharedGroup,
+    syncMemberOnDateChange,
+    isSelectedMemberActiveAt,
+  } = useTransactionSharedGroup({
+    autoSelectGroupId: effectiveSharedGroupId,
+    getTxDateMs: () => form.getFieldValue('date')?.getTime() ?? Date.now(),
+    getCurrentMemberId: () => form.getFieldValue('sharedMemberId'),
+    onGroupIdChange: (id) => form.setFieldValue('sharedGroupId', id),
+    onMemberIdChange: (id) => form.setFieldValue('sharedMemberId', id),
+    onIsSharedChange: (val) => form.setFieldValue('isShared', val),
+  });
+
+  const handleTransactionDateChange = useCallback(
+    (nextDate: Date, fieldChange: (d: Date) => void) => {
+      fieldChange(nextDate);
+      syncMemberOnDateChange(nextDate.getTime());
+    },
+    [syncMemberOnDateChange],
+  );
+
   return (
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
       maxWidth={isNotebookMode ? 880 : formMaxWidth ?? 640}
     >
-      <View className="px-6 pt-4 pb-2">
-        <Text className="text-2xl font-bold text-center" style={{ color: colors.textPrimary }}>
-          Adicionar Transação
-        </Text>
-      </View>
+      {isStackMode ? (
+        <ScreenHeader title="Adicionar Transação" onBack={() => router.back()} />
+      ) : (
+        <View className="px-6 pt-4 pb-2">
+          <Text className="text-2xl font-bold text-center" style={{ color: colors.textPrimary }}>
+            Adicionar Transação
+          </Text>
+        </View>
+      )}
 
       <ScrollView
-        className="flex-1 px-6"
+        className={isStackMode ? 'flex-1 px-5' : 'flex-1 px-6'}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: isNotebookMode ? 24 : 0,
-          paddingBottom: tabBarPadding + 16,
+          paddingHorizontal: !isStackMode && isNotebookMode ? 24 : 0,
+          paddingBottom: isStackMode ? 40 : tabBarPadding + 16,
           gap: 24,
         }}
       >
@@ -697,7 +795,7 @@ export default function AddTransaction() {
                 {(field) => (
                   <DatePicker
                     data={field.state.value}
-                    onChangeData={field.handleChange}
+                    onChangeData={(d) => handleTransactionDateChange(d, field.handleChange)}
                     label="Data da Transação"
                   />
                 )}
@@ -792,7 +890,7 @@ export default function AddTransaction() {
               {(field) => (
                 <DatePicker
                   data={field.state.value}
-                  onChangeData={field.handleChange}
+                  onChangeData={(d) => handleTransactionDateChange(d, field.handleChange)}
                   label="Data da Transação"
                 />
               )}
@@ -1295,6 +1393,38 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
+        <form.Field name="isShared">
+          {(sharedToggleField) => (
+            <form.Subscribe
+              selector={(s) => ({
+                sharedGroupId: s.values.sharedGroupId,
+                sharedMemberId: s.values.sharedMemberId,
+                date: s.values.date,
+                groupErrors: s.fieldMeta.sharedGroupId?.errors ?? [],
+              })}>
+              {({ sharedGroupId, sharedMemberId, date, groupErrors }) => (
+                <SharedExpenseSection
+                  isShared={sharedToggleField.state.value}
+                  onToggleShared={(next) => {
+                    sharedToggleField.handleChange(next);
+                    if (!next) {
+                      resetSharedGroup();
+                    }
+                  }}
+                  selectedGroup={selectedSharedGroup}
+                  sharedGroupId={sharedGroupId}
+                  onSelectGroup={applySharedGroupSelection}
+                  groupMembers={groupMembers}
+                  selectedMemberId={sharedMemberId}
+                  onSelectMember={(id) => form.setFieldValue('sharedMemberId', id)}
+                  txDateMs={date.getTime()}
+                  hasGroupError={groupErrors.length > 0}
+                />
+              )}
+            </form.Subscribe>
+          )}
+        </form.Field>
+
         <form.Field name="status">
           {(field) => (
             <View>
@@ -1449,5 +1579,9 @@ export default function AddTransaction() {
       />
     </ScreenWrapper>
   );
+}
+
+export default function AddTransaction() {
+  return <AddTransactionForm />;
 }
 

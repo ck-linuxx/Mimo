@@ -36,11 +36,18 @@ import { useCustomAlert } from 'hooks/useCustomAlert';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
 import { TransactionStatusEnum, TransactionTypeEnum, GroupTypeEnum } from 'types';
-import type { Attachment, EditScope, AttachmentLocal } from 'types';
+import type {
+  Attachment,
+  Category,
+  EditScope,
+  AttachmentLocal,
+} from 'types';
+import { SPRING_MODAL } from 'constants/animations';
 import { FREQUENCY_OPTIONS } from 'utils/transactionLabels';
 import { buildFormPatch } from 'utils/buildFormPatch';
-
-const SPRING_MODAL = { damping: 55, stiffness: 700 } as const;
+import { setSelectionCallback } from 'utils/selectionStore';
+import { SharedExpenseSection } from 'components/sharedGroups/SharedExpenseSection';
+import { useTransactionSharedGroup } from 'hooks/sharedGroups/useTransactionSharedGroup';
 
 const getFieldError = (error: unknown): string => {
   if (typeof error === 'string') return error;
@@ -52,16 +59,24 @@ interface EditFormValues {
   amount: number;
   description: string;
   date: Date;
+  categoryId: string;
   status: TransactionStatusEnum;
   isSubscription: boolean;
+  isShared: boolean;
+  sharedGroupId: string;
+  sharedMemberId: string;
 }
 
 const formSchema = z.object({
   amount: z.number().min(0, 'Informe o valor'),
   description: z.string().min(1, 'Informe o nome da transação'),
   date: z.date(),
+  categoryId: z.string(),
   status: z.enum(TransactionStatusEnum),
   isSubscription: z.boolean(),
+  isShared: z.boolean(),
+  sharedGroupId: z.string(),
+  sharedMemberId: z.string(),
 });
 
 export default function EditTransactionScreen() {
@@ -88,12 +103,26 @@ export default function EditTransactionScreen() {
     currentStatus: string;
     currentExpenseClassification: string;
     currentIsSubscription: string;
+    currentSharedGroupId: string;
+    currentSharedMemberId: string;
+    currentConsolidatedSharedGroupId: string;
   }>();
 
   const transactionId  = params.transactionId ?? '';
   const hasGroup       = !!params.transactionGroupId;
   const isInstallment  = params.paymentType === GroupTypeEnum.Installment;
   const isRecurring    = params.paymentType === GroupTypeEnum.Recurring;
+  const isConsolidatedSummary = !!params.currentConsolidatedSharedGroupId;
+
+  const [categoryDisplay, setCategoryDisplay] = useState<{
+    name: string;
+    icon: string;
+    color: string;
+  }>({
+    name: params.categoryName || 'Sem categoria',
+    icon: params.categoryIcon || 'tag',
+    color: params.categoryColor || colors.primaryGold,
+  });
 
   const scopeOptions: { value: EditScope; label: string; description: string }[] = [
     { value: 'only_this',        label: 'Apenas esta',     description: 'Edita somente a transação atual' },
@@ -128,13 +157,35 @@ export default function EditTransactionScreen() {
       amount:      initialAmount,
       description: params.currentDescription ?? '',
       date:        params.currentDate ? new Date(parseInt(params.currentDate, 10)) : new Date(),
+      categoryId:  params.categoryId ?? '',
       status:      (params.currentStatus as TransactionStatusEnum) ?? TransactionStatusEnum.Pending,
       isSubscription: params.currentIsSubscription === 'true',
+      isShared:    !!params.currentSharedGroupId,
+      sharedGroupId: params.currentSharedGroupId ?? '',
+      sharedMemberId: params.currentSharedMemberId ?? '',
     } as EditFormValues,
     validators: {
       onChange: formSchema,
     },
     onSubmit: async ({ value }) => {
+      if (value.isShared && (!value.sharedGroupId || !value.sharedMemberId)) {
+        showError(
+          'Grupo incompleto',
+          'Selecione o grupo compartilhado e a pessoa que está com esta transação na conta.'
+        );
+        return;
+      }
+
+      if (value.isShared && value.sharedMemberId) {
+        if (!isSelectedMemberActiveAt(value.sharedMemberId, value.date.getTime())) {
+          showError(
+            'Participante arquivado nesta data',
+            'Selecione uma pessoa ativa na data da transação para que a conta seja contabilizada no grupo.'
+          );
+          return;
+        }
+      }
+
       const saveAttachmentsAndNavigate = async () => {
         for (const att of newAttachments) {
           const error = createAttachment({
@@ -169,18 +220,28 @@ export default function EditTransactionScreen() {
 
       if (selectedScope === 'only_this') {
         performEdit({
-          amount:      value.amount,
+          ...(isConsolidatedSummary ? {} : { amount: value.amount }),
           description: value.description,
           date:        value.date.getTime(),
+          categoryId:  value.categoryId || null,
           status:      value.status,
           paidAt:      value.status === TransactionStatusEnum.Paid ? Date.now() : null,
           isSubscription: value.isSubscription,
+          ...(isConsolidatedSummary
+            ? {}
+            : {
+                sharedGroupId: value.isShared ? (value.sharedGroupId || null) : null,
+                sharedMemberId: value.isShared ? (value.sharedMemberId || null) : null,
+              }),
         });
         return;
       }
 
       const fieldMeta = form.store.state.fieldMeta as Record<string, { isDefaultValue: boolean }>;
       const patch = buildFormPatch(fieldMeta, value as unknown as Record<string, unknown>);
+      if (isConsolidatedSummary) {
+        delete patch.amount;
+      }
 
       if (Object.keys(patch).length === 0) {
         showInfo('Nenhuma alteração detectada', 'Altere ao menos um campo para salvar.');
@@ -192,14 +253,22 @@ export default function EditTransactionScreen() {
       if ('date' in patch) warnings.push('a data');
 
       const data: Parameters<typeof editTransaction>[0]['data'] = {};
-      if ('amount' in patch) data.amount = value.amount;
+      if (!isConsolidatedSummary && 'amount' in patch) data.amount = value.amount;
       if ('description' in patch) data.description = value.description;
       if ('date' in patch) data.date = value.date.getTime();
+      if ('categoryId' in patch) data.categoryId = value.categoryId || null;
       if ('status' in patch) {
         data.status = value.status;
         data.paidAt = value.status === TransactionStatusEnum.Paid ? Date.now() : null;
       }
       if ('isSubscription' in patch) data.isSubscription = value.isSubscription;
+      if (
+        !isConsolidatedSummary &&
+        ('isShared' in patch || 'sharedGroupId' in patch || 'sharedMemberId' in patch)
+      ) {
+        data.sharedGroupId = value.isShared ? (value.sharedGroupId || null) : null;
+        data.sharedMemberId = value.isShared ? (value.sharedMemberId || null) : null;
+      }
 
       if (warnings.length > 0) {
         const fieldList = warnings.join(' e ');
@@ -227,6 +296,29 @@ export default function EditTransactionScreen() {
       handleChange(numeric);
     },
     [],
+  );
+
+  const {
+    selectedSharedGroup,
+    applySharedGroupSelection,
+    resetSharedGroup,
+    syncMemberOnDateChange,
+    isSelectedMemberActiveAt,
+    groupMembers,
+  } = useTransactionSharedGroup({
+    initialGroupId: params.currentSharedGroupId,
+    getTxDateMs: () => form.getFieldValue('date')?.getTime() ?? Date.now(),
+    getCurrentMemberId: () => form.getFieldValue('sharedMemberId'),
+    onGroupIdChange: (id) => form.setFieldValue('sharedGroupId', id),
+    onMemberIdChange: (id) => form.setFieldValue('sharedMemberId', id),
+  });
+
+  const handleTransactionDateChange = useCallback(
+    (nextDate: Date, fieldChange: (d: Date) => void) => {
+      fieldChange(nextDate);
+      syncMemberOnDateChange(nextDate.getTime());
+    },
+    [syncMemberOnDateChange],
   );
 
   const isIncome = params.currentType === TransactionTypeEnum.Income;
@@ -420,11 +512,14 @@ export default function EditTransactionScreen() {
               <View
                 className="flex-row items-center rounded-2xl px-4"
                 style={{
-                  backgroundColor: colors.cardBackground,
+                  backgroundColor: isConsolidatedSummary
+                    ? colors.iconBackground
+                    : colors.cardBackground,
                   borderWidth: 1,
                   borderColor:
                     field.state.meta.errors.length > 0 ? colors.expenseColor : colors.borderColor,
                   height: 52,
+                  opacity: isConsolidatedSummary ? 0.75 : 1,
                 }}>
                 <Text className="mr-2 text-base" style={{ color: colors.textSecondary }}>
                   R$
@@ -435,10 +530,23 @@ export default function EditTransactionScreen() {
                   placeholder="0,00"
                   placeholderTextColor={colors.textSecondary}
                   value={amountDisplay}
-                  onChangeText={(t) => handleAmountChange(t, field.handleChange)}
+                  editable={!isConsolidatedSummary}
+                  onChangeText={(t) => {
+                    if (!isConsolidatedSummary) {
+                      handleAmountChange(t, field.handleChange);
+                    }
+                  }}
                   keyboardType="numeric"
                 />
+                {isConsolidatedSummary && (
+                  <Feather name="lock" size={16} color={colors.textSecondary} />
+                )}
               </View>
+              {isConsolidatedSummary && (
+                <Text className="mt-1.5 text-xs" style={{ color: colors.textSecondary }}>
+                  Valor sincronizado automaticamente com sua cota no grupo compartilhado.
+                </Text>
+              )}
               {field.state.meta.errors[0] && (
                 <Text className="mt-1 text-xs" style={{ color: colors.expenseColor }}>
                   {getFieldError(field.state.meta.errors[0])}
@@ -485,14 +593,10 @@ export default function EditTransactionScreen() {
         <form.Field name="date">
           {(field) => (
             <View>
-              <Text
-                style={{
-                  color: colors.textPrimary,
-                  fontWeight: '600',
-                  fontSize: 15,
-                }}>
-              </Text>
-              <DatePicker data={field.state.value} onChangeData={field.handleChange} />
+              <DatePicker
+                data={field.state.value}
+                onChangeData={(d) => handleTransactionDateChange(d, field.handleChange)}
+              />
             </View>
           )}
         </form.Field>
@@ -620,51 +724,115 @@ export default function EditTransactionScreen() {
           </form.Field>
         )}
 
-        <View
-          style={{
-            backgroundColor: colors.cardBackground,
-            borderRadius: 16,
-            padding: 16,
-            gap: 12,
-            borderWidth: 1,
-            borderColor: colors.borderColor,
-          }}>
-          <Text
-            style={{
-              color: colors.textSecondary,
-              fontSize: 12,
-              fontWeight: '600',
-              letterSpacing: 0.5,
-            }}>
-            INFORMAÇÕES FIXAS
-          </Text>
-
-          <View
-            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: (params.categoryColor || colors.primaryGold) + '20',
-                }}>
-                <Feather
-                  name={(params.categoryIcon || 'tag') as any}
-                  size={16}
-                  color={params.categoryColor || colors.primaryGold}
-                />
-              </View>
-              <Text style={{ color: colors.textPrimary, fontWeight: '500' }}>
-                {params.categoryName || 'Sem categoria'}
+        <form.Field name="categoryId">
+          {(field) => (
+            <View>
+              <Text className="mb-3 text-base font-semibold" style={{ color: colors.textPrimary }}>
+                Categoria
               </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => {
+                  setSelectionCallback<Category>('category', (cat) => {
+                    field.handleChange(cat.id);
+                    setCategoryDisplay({
+                      name: cat.name,
+                      icon: cat.icon ?? 'tag',
+                      color: cat.color ?? colors.primaryGold,
+                    });
+                  });
+                  router.push({
+                    pathname: '/(stack)/categorySelect',
+                    params: {
+                      transactionType: params.currentType || TransactionTypeEnum.Expense,
+                      selectedId: field.state.value,
+                    },
+                  });
+                }}
+                className="flex-row items-center justify-between rounded-2xl p-4"
+                style={{
+                  backgroundColor: colors.cardBackground,
+                  borderWidth: 1,
+                  borderColor: colors.borderColor,
+                }}>
+                <View className="flex-row items-center gap-3">
+                  <View
+                    className="h-10 w-10 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: categoryDisplay.color + '20' }}>
+                    <Feather
+                      name={
+                        categoryDisplay.icon as React.ComponentProps<typeof Feather>['name']
+                      }
+                      size={18}
+                      color={categoryDisplay.color}
+                    />
+                  </View>
+                  <Text className="text-base font-medium" style={{ color: colors.textPrimary }}>
+                    {categoryDisplay.name}
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
             </View>
-            <Feather name="lock" size={14} color={colors.textSecondary} />
-          </View>
+          )}
+        </form.Field>
 
-          {(isInstallment || isRecurring) && (
+        {!isConsolidatedSummary && (
+          <form.Field name="isShared">
+            {(sharedToggleField) => (
+              <form.Subscribe
+                selector={(s) => ({
+                  sharedGroupId: s.values.sharedGroupId,
+                  sharedMemberId: s.values.sharedMemberId,
+                  date: s.values.date,
+                })}>
+                {({ sharedGroupId, sharedMemberId, date }) => (
+                  <SharedExpenseSection
+                    isShared={sharedToggleField.state.value}
+                    onToggleShared={(next) => {
+                      sharedToggleField.handleChange(next);
+                      if (!next) {
+                        resetSharedGroup();
+                      }
+                    }}
+                    selectedGroup={selectedSharedGroup}
+                    sharedGroupId={sharedGroupId}
+                    onSelectGroup={applySharedGroupSelection}
+                    groupMembers={groupMembers}
+                    selectedMemberId={sharedMemberId}
+                    onSelectMember={(id) => form.setFieldValue('sharedMemberId', id)}
+                    txDateMs={date.getTime()}
+                    toggleTitle="Pertence a grupo compartilhado"
+                    toggleSubtitle="Move a transação para o grupo (removendo da listagem principal)"
+                    memberLabel="Pessoa na conta"
+                    compact
+                  />
+                )}
+              </form.Subscribe>
+            )}
+          </form.Field>
+        )}
+
+        {(isInstallment || isRecurring) && (
+          <View
+            style={{
+              backgroundColor: colors.cardBackground,
+              borderRadius: 16,
+              padding: 16,
+              gap: 12,
+              borderWidth: 1,
+              borderColor: colors.borderColor,
+            }}>
+            <Text
+              style={{
+                color: colors.textSecondary,
+                fontSize: 12,
+                fontWeight: '600',
+                letterSpacing: 0.5,
+              }}>
+              INFORMAÇÕES FIXAS
+            </Text>
+
             <View
               style={{
                 flexDirection: 'row',
@@ -685,8 +853,8 @@ export default function EditTransactionScreen() {
               </View>
               <Feather name="lock" size={14} color={colors.textSecondary} />
             </View>
-          )}
-        </View>
+          </View>
+        )}
 
         {existingAttachments.filter((a) => !a.isReceipt).length > 0 && (
           <View>

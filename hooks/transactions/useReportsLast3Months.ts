@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import { db } from 'db/client';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 
@@ -42,6 +42,7 @@ export function useReportsLast3Months(year: number, month: number) {
           .from(transactions)
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               gte(transactions.date, rangeStart),
               lte(transactions.date, rangeEnd),
               eq(transactions.status, TransactionStatusEnum.Paid),

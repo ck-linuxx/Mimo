@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { db } from 'db/client';
-import { and, or, gte, lte, lt, gt, isNotNull, desc, eq } from 'drizzle-orm';
+import { and, or, gte, lte, lt, gt, isNotNull, isNull, desc, eq, ne } from 'drizzle-orm';
 import { transactions, categories, transactionGroups, cards } from 'db/schema';
+import { TransactionStatusEnum } from 'types';
 import type { TransactionWithCategory } from 'types/transactionView';
 
 export interface CardBillingGroup {
@@ -13,14 +14,12 @@ export interface CardBillingGroup {
 }
 
 export function useTransactions(year: number, month: number) {
-  const [data, setData] = useState<TransactionWithCategory[]>([]);
-  const [cardBillingData, setCardBillingData] = useState<CardBillingGroup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const fetch = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  const refetch = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  const result = useMemo(() => {
+    void refreshKey;
     try {
       const monthStart = new Date(year, month, 1, 0, 0, 0, 0).getTime();
       const monthEnd = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
@@ -30,17 +29,22 @@ export function useTransactions(year: number, month: number) {
         .from(transactions)
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .leftJoin(transactionGroups, eq(transactions.transactionGroupId, transactionGroups.id))
-        .where(and(gte(transactions.date, monthStart), lte(transactions.date, monthEnd)))
+        .where(
+          and(
+            isNull(transactions.sharedGroupId),
+            ne(transactions.status, TransactionStatusEnum.Cancelled),
+            gte(transactions.date, monthStart),
+            lte(transactions.date, monthEnd),
+          ),
+        )
         .orderBy(desc(transactions.date))
         .all();
 
-      const result: TransactionWithCategory[] = rows.map((row) => ({
+      const mappedData: TransactionWithCategory[] = rows.map((row) => ({
         ...row.transactions,
         category: row.categories ?? null,
         group: row.transaction_groups ?? null,
       }));
-
-      setData(result);
 
       const billingRows = db
         .select()
@@ -50,6 +54,8 @@ export function useTransactions(year: number, month: number) {
         .leftJoin(cards, eq(transactions.cardId, cards.id))
         .where(
           and(
+            isNull(transactions.sharedGroupId),
+            ne(transactions.status, TransactionStatusEnum.Cancelled),
             isNotNull(transactions.cardId),
             gte(transactions.dueDate, monthStart),
             lte(transactions.dueDate, monthEnd),
@@ -89,17 +95,25 @@ export function useTransactions(year: number, month: number) {
         }
       }
 
-      setCardBillingData(Array.from(billingMap.values()));
+      return {
+        data: mappedData,
+        cardBillingData: Array.from(billingMap.values()),
+        error: null as string | null,
+      };
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao buscar transações');
-    } finally {
-      setLoading(false);
+      return {
+        data: [] as TransactionWithCategory[],
+        cardBillingData: [] as CardBillingGroup[],
+        error: e instanceof Error ? e.message : 'Erro ao buscar transações',
+      };
     }
-  }, [year, month]);
+  }, [year, month, refreshKey]);
 
-  useEffect(() => {
-    fetch();
-  }, [fetch]);
-
-  return { data, cardBillingData, loading, error, refetch: fetch };
+  return {
+    data: result.data,
+    cardBillingData: result.cardBillingData,
+    loading: false,
+    error: result.error,
+    refetch,
+  };
 }

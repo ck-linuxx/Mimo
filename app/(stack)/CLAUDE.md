@@ -81,3 +81,16 @@ Metas com `status = cancelled` **não aparecem** em nenhuma das duas tabs.
 ## Calendário de Transações
 
 `transactionsCalendar.tsx` — calendário mensal com eventos por dia. Acesso via card "Calendário de Transações" em `settings.tsx`. Componentes em `components/calendar/`.
+
+---
+
+## Fluxo de Despesas Compartilhadas (Rateio)
+
+| Tela | Arquivo | Responsabilidade e Composição |
+|------|---------|-------------------------------|
+| Lista de grupos | `sharedGroupsManage.tsx` | Compõe `useSharedGroups`, `useArchiveSharedGroup`, `SharedGroupCard` e `SharedGroupsEmptyState` |
+| Criação de grupo | `sharedGroupCreate.tsx` | Compõe `useSharedGroupForm`, `useDraftParticipants`, `GroupPreviewHeader`, `FormField`/`FormTextField`, `DraftParticipantsList`, `GroupDefaultsFields` e `GroupAppearanceFields`; suporta retorno contextual para `sharedGroupSelect` via `dismiss(2)` |
+| Edição de grupo | `sharedGroupEdit.tsx` | Compõe `useSharedGroupForm` (inicializado via `getSharedGroupFormInitialData`), `GroupPreviewHeader`, `FormField`/`FormTextField`, `OwnerProfileField`, `GroupDefaultsFields` e `GroupAppearanceFields` |
+| Detalhe do grupo | `sharedGroupDetail.tsx` | Compõe `useSharedGroupDetail`, `useSharedGroupTransactionsPaginated`, `useSharedGroupDetailActions`, `MonthNavigator`, `MonthlySummaryCard`, `MemberBalancesCard`, `SettlementTransfersCard`, `PaginatedList`, `DetailHeaderActions`, `SharedGroupDetailState` e `DetailModals` |
+| Seletor de grupo | `sharedGroupSelect.tsx` | `EntitySelector` com `selectionStore` compondo `useSharedGroups` e `SharedGroupSelectItem` |
+| Adicionar conta no grupo | `sharedGroupAddTransaction.tsx` | Rota em stack de `AddTransactionScreen` pré-vinculado ao grupo (`SharedExpenseSection` + `useTransactionSharedGroup`) |

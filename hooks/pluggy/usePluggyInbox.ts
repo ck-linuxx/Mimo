@@ -88,7 +88,9 @@ export function fetchPluggyInboxData(): PluggyInboxData {
   const catNameMap = new Map(allCats.map((c) => [c.id, c.name]));
   const catMetaMap = new Map(allCats.map((c) => [c.id, { icon: c.icon ?? null, color: c.color ?? null }]));
   const txMap = new Map(allTxs.map((t) => [t.id, t]));
-  const allActiveTransactions = allTxs.filter((t) => t.status !== 'cancelled');
+  const allActiveTransactions = allTxs.filter(
+    (t) => t.status !== 'cancelled' && t.sharedGroupId == null
+  );
   const candidatePool = allActiveTransactions.filter((t) => t.externalId == null);
   const linkedCountsByTxId = new Map<string, number>();
   for (const st of stagingRows) {
