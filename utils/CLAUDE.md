@@ -80,6 +80,7 @@ Utilitários de calendário, datas mensais e agrupamento de transações por dia
 - `getMonthRange(year, month)` — retorna `{ start, end }` com os timestamps de início e fim do mês (0-based).
 - `stepMonth(year, month, direction)` — avança ou retrocede `(year, month)` em 1 mês tratando virada de ano.
 - `formatFullDate(timestamp)` — formata timestamp como data por extenso em PT-BR (ex.: `quarta-feira, 23 de dezembro de 2026`).
+- `formatShortDatePtBR(date)` — formata timestamp/Date no padrão curto `dd/mm/aa` em PT-BR. **Não recriar** `new Date(tx.date).toLocaleDateString('pt-BR', ...)` inline.
 - `buildMonthGrid(year, month)` — gera a matriz semanal do mês.
 - `toDayKey(ts)` / `makeDayKey(year, month, day)` — chaves `YYYY-MM-DD`.
 - `groupTransactionsByDay(txs)` / `getTopSpendingDays(byDay, limit)` — resumo diário de gastos.
@@ -169,3 +170,10 @@ Algoritmo de vinculação e correspondência entre transações da staging e tra
 - `searchManualLinkTargets`: busca manual de transações candidatas para vínculo.
 - `searchManualLinkTargetsByMonth`: busca transações não canceladas do mesmo tipo em um mês/ano específico (suporte 1:N) com contagem de vínculos existentes (`linkedCount`).
 
+
+---
+
+### `sharedGroups/`
+Cálculos de rateio, formatação de membros/cotas, períodos e exportação Excel. Ver [utils/sharedGroups/CLAUDE.md](sharedGroups/CLAUDE.md).
+
+> **Regra:** Nunca formatar datas (`toLocaleDateString`) ou valores monetários (`R$`) inline — use `formatShortDatePtBR`/`formatFullDate` (`utils/calendar.ts`), `formatCurrency` (`utils/formatCurrency.ts`) e `sharedFormatters` (`utils/sharedGroups/sharedFormatters.ts`).

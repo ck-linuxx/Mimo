@@ -4,8 +4,8 @@ import { db } from 'db/client';
 import { sharedGroupMembers, sharedGroups, transactions } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
 import type { SharedGroup, SharedGroupMember } from 'types';
-import { getMonthRange } from 'utils/calendar';
-import { calculateMonthlyGroupSummary } from 'utils/sharedGroups/sharedCalculations';
+import { getCurrentMonthPeriod } from 'utils/sharedGroups/periods';
+import { calculateMonthlyGroupSummary } from 'utils/sharedGroups/summary';
 
 export interface SharedGroupOverviewItem {
   group: SharedGroup;
@@ -54,10 +54,7 @@ export function useSharedGroups(): UseSharedGroupsResult {
         .orderBy(asc(sharedGroupMembers.createdAt))
         .all();
 
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const { start: monthStart, end: monthEnd } = getMonthRange(year, month);
+      const { year, month, monthStart, monthEnd } = getCurrentMonthPeriod();
 
       const monthTxs = db
         .select({

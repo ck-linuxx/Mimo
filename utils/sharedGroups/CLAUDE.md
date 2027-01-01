@@ -1,17 +1,20 @@
-# utils/sharedGroups/ — Cálculos de Rateio e Exportação Excel
+# utils/sharedGroups/ — Cálculos de Rateio, Formatação e Exportação Excel
 
-Funções puras de cálculo financeiro para despesas compartilhadas, histórico retroativo de porcentagens e geração de planilhas `.xlsx` estilizadas.
+Funções puras de cálculo financeiro, formatação, períodos e geração de planilhas `.xlsx` estilizadas.
 
-## Principais Arquivos e Responsabilidades
+## Cálculos e Formatação
 
-### `sharedCalculations.ts`
-- `pickNextMemberColor()`: escolhe automaticamente a próxima cor ainda não usada a partir de `PRESET_COLORS` (`utils/categoryConstants.ts`).
-- `getMemberDisplayName(member, mode)`: exibe `"<Alias> (Eu)"` na UI do app e `"<Alias>"` (digitado livremente pelo usuário) no Excel exportado.
-- `computeEqualPercentages()`: distribui `100.00%` igualmente ajustando centavos residuais no membro dono (`isOwner`).
-- `parseSplitHistory()`, `appendSplitHistory()` e `getSplitsAtDate()`: resolvem o snapshot de porcentagens vigente na data exata de cada transação (`effectiveFrom <= tx.date`).
-- `isMemberActiveAt()` e `filterValidSharedTransactionsForMonth()`: usam `getMonthRange()` (`utils/calendar.ts`) e garantem que transações até `archivedAt` sejam preservadas retroativamente e transações após `archivedAt` sejam ignoradas.
-- `calculateMonthlyGroupSummary()` e `computeSettlementTransfers()`: calculam `pago`, `cota`, `saldo = pago - cota` e transferências *min-cash-flow* (`Origem → Destino`).
+- `members.ts`: `pickNextMemberColor`, `getMemberDisplayName(member, mode)`, `isMemberActiveAt(member, timestamp)`. **Não recriar:** Não formatar `"<Alias> (Eu)"` nem checar `archivedAt` inline.
+- `periods.ts`: `formatPeriodKey`, `parsePeriodKey`, `getCurrentMonthPeriod`, `getYearDateRange`, `getValidExportYearBounds`. **Não recriar:** Não calcular `new Date()` + `getMonthRange()` ou anos válidos inline em hooks/services.
+- `splits.ts`: `round2`, `computeEqualPercentages`, `parseSplitHistory`, `appendSplitHistory`, `getSplitsAtDate`.
+- `summary.ts`: `filterValidSharedTransactionsForMonth`, `computeSettlementTransfers`, `calculateMonthlyGroupSummary`.
+- `sharedFormatters.ts`: `formatOwnerQuotaSigned`, `formatMemberCount`, `formatPercentageLabel`. **Não recriar:** Não formatar `+R$`/`-R$` ou `"N participante(s)"` inline em JSX.
 
-### `exportSharedGroupExcel.ts`
-- `exportSharedGroupExcel({ groupId, startYear, endYear })`: gera um arquivo `.xlsx` (via `xlsx-js-style`) com **1 aba para cada ano** dentro do intervalo `De .. Até` selecionado pelo usuário e **12 colunas mensais** (`MONTH_SHORT` de `utils/billingCycle.ts`) + `Total Ano`.
-- Reutiliza `PAYMENT_TYPE_OPTIONS` (`utils/transactionLabels.ts`) formatando parcelas como `Parcelada (X de Yx)`, aplica cores individuais de célula por participante, inclui blocos de resumo do cálculo, transferências do mês e legenda explicativa, e aciona imediatamente o compartilhamento nativo do sistema via `expo-sharing`.
+## Exportação Excel (`utils/sharedGroups/export/`)
+
+- `exportSharedGroupExcel.ts`: Ponto de entrada público (`exportSharedGroupExcel({ groupId, startYear, endYear })`); busca os dados e delega montagem e compartilhamento.
+- `export/styles.ts`: Estilos de célula (`HEADER_STYLE`, `TOTAL_ROW_STYLE`, etc.), formatos numéricos e helpers de cor (`normalizeHexRgb`, `blendHexWithWhite`, `darkenHex`).
+- `export/cells.ts`: Construtores `textCell` e `currencyCell`. **Não recriar** objetos `xlsx-js-style` inline.
+- `export/buildSummaryRows.ts`: Linhas de resumo mensal por participante (`appendMemberSummaryRows`) e transferências (`appendTransferRows`).
+- `export/buildRows.ts`: Matriz mensal completa de um ano (`buildTransactionRowsForYear`, `buildYearSheetRows`).
+- `export/buildWorkbook.ts`: Montagem do `XLSX.WorkBook` multi-ano (`buildSharedGroupWorkbook`), `slugifyFileName` e `shareWorkbookFile`.

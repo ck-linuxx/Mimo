@@ -30,6 +30,19 @@ interface EditTransactionParams {
 
 
 
+/**
+ * Extracts fields that must propagate to the parent `transaction_groups` row when editing
+ * recurring or installment series.
+ */
+function buildTransactionGroupPatch(data: EditData): Record<string, unknown> {
+  const groupPatch: Record<string, unknown> = {};
+  if (data.categoryId !== undefined) groupPatch.categoryId = data.categoryId;
+  if (data.sharedGroupId !== undefined) groupPatch.sharedGroupId = data.sharedGroupId;
+  if (data.sharedMemberId !== undefined) groupPatch.sharedMemberId = data.sharedMemberId;
+  if (data.description !== undefined) groupPatch.description = data.description;
+  return groupPatch;
+}
+
 export function useEditTransaction() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,11 +124,7 @@ export function useEditTransaction() {
             .where(eq(transactions.transactionGroupId, transactionGroupId))
             .run();
 
-          const groupPatch: Record<string, unknown> = {};
-          if (data.categoryId !== undefined) groupPatch.categoryId = data.categoryId;
-          if (data.sharedGroupId !== undefined) groupPatch.sharedGroupId = data.sharedGroupId;
-          if (data.sharedMemberId !== undefined) groupPatch.sharedMemberId = data.sharedMemberId;
-          if (data.description !== undefined) groupPatch.description = data.description;
+          const groupPatch = buildTransactionGroupPatch(data);
           if (Object.keys(groupPatch).length > 0) {
             dbTx
               .update(transactionGroups)
@@ -151,11 +160,7 @@ export function useEditTransaction() {
             )
             .run();
 
-          const groupPatch: Record<string, unknown> = {};
-          if (data.categoryId !== undefined) groupPatch.categoryId = data.categoryId;
-          if (data.sharedGroupId !== undefined) groupPatch.sharedGroupId = data.sharedGroupId;
-          if (data.sharedMemberId !== undefined) groupPatch.sharedMemberId = data.sharedMemberId;
-          if (data.description !== undefined) groupPatch.description = data.description;
+          const groupPatch = buildTransactionGroupPatch(data);
           if (Object.keys(groupPatch).length > 0) {
             dbTx
               .update(transactionGroups)

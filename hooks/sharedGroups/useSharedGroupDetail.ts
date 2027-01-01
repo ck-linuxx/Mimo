@@ -16,10 +16,11 @@ import type {
   TransactionWithCategory,
 } from 'types';
 import {
-  calculateMonthlyGroupSummary,
   formatPeriodKey,
-  isMemberActiveAt,
-} from 'utils/sharedGroups/sharedCalculations';
+  getCurrentMonthPeriod,
+  getValidExportYearBounds,
+} from 'utils/sharedGroups/periods';
+import { calculateMonthlyGroupSummary } from 'utils/sharedGroups/summary';
 
 export interface SharedGroupDetailData {
   group: SharedGroup | null;
@@ -52,7 +53,7 @@ export function useSharedGroupDetail(
 
   const result = useMemo(() => {
     void refreshKey;
-    const curYear = new Date().getFullYear();
+    const { year: curYear } = getCurrentMonthPeriod();
     const emptyData: SharedGroupDetailData = {
       group: null,
       members: [],
@@ -107,20 +108,11 @@ export function useSharedGroupDetail(
         transactions: allGroupTxs,
       });
 
-      let minY = year;
-      let maxY = year;
-      const validYears: number[] = [];
-      for (const t of allGroupTxs) {
-        if (t.sharedMemberId) {
-          const m = memberMap.get(t.sharedMemberId);
-          if (!m || !isMemberActiveAt(m, t.date)) continue;
-        }
-        validYears.push(new Date(t.date).getFullYear());
-      }
-      if (validYears.length > 0) {
-        minY = Math.min(...validYears);
-        maxY = Math.max(...validYears);
-      }
+      const { minYear: minY, maxYear: maxY } = getValidExportYearBounds(
+        allGroupTxs,
+        memberMap,
+        year
+      );
 
       const periodKey = formatPeriodKey(year, month);
       const consolidatedRow = db

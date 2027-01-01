@@ -86,11 +86,11 @@ Metas com `status = cancelled` **não aparecem** em nenhuma das duas tabs.
 
 ## Fluxo de Despesas Compartilhadas (Rateio)
 
-| Tela | Arquivo | Responsabilidade |
-|------|---------|------------------|
-| Lista de grupos | `sharedGroupsManage.tsx` | Lista grupos ativos com participantes coloridos e totais do mês; cada card tem botão de lixeira (`trash-2`) que arquiva o grupo via `showDestructive` (modal de confirmação) + `archiveSharedGroup()` |
-| Criação de grupo | `sharedGroupCreate.tsx` | Cria grupo com `"Eu"` (alias livre + cor individual) e demais participantes; suporta retorno contextual para `sharedGroupSelect` via `dismiss(2)` |
-| Edição de grupo | `sharedGroupEdit.tsx` | Edita nome, ícone, cor, categoria/conta padrão e alias/cor do membro dono (o arquivamento do grupo não fica mais aqui — está na lista de grupos) |
-| Detalhe do grupo | `sharedGroupDetail.tsx` | Resumo mensal, vínculo com transação recorrente principal, saldos por pessoa, transferências ("Para quem enviar"), transações paginadas e exportação Excel (`.xlsx`) |
-| Seletor de grupo | `sharedGroupSelect.tsx` | `EntitySelector` com `selectionStore` para `addTransaction` e `editTransaction` |
-| Adicionar conta no grupo | `sharedGroupAddTransaction.tsx` | Rota em stack do formulário de criação de transação pré-vinculado ao grupo, garantindo retorno direto para `sharedGroupDetail` ao criar ou voltar |
+| Tela | Arquivo | Responsabilidade e Composição |
+|------|---------|-------------------------------|
+| Lista de grupos | `sharedGroupsManage.tsx` | Compõe `useSharedGroups`, `useArchiveSharedGroup`, `SharedGroupCard` e `SharedGroupsEmptyState` |
+| Criação de grupo | `sharedGroupCreate.tsx` | Compõe `useSharedGroupForm`, `useDraftParticipants`, `GroupPreviewHeader`, `FormField`/`FormTextField`, `DraftParticipantsList`, `GroupDefaultsFields` e `GroupAppearanceFields`; suporta retorno contextual para `sharedGroupSelect` via `dismiss(2)` |
+| Edição de grupo | `sharedGroupEdit.tsx` | Compõe `useSharedGroupForm` (inicializado via `getSharedGroupFormInitialData`), `GroupPreviewHeader`, `FormField`/`FormTextField`, `OwnerProfileField`, `GroupDefaultsFields` e `GroupAppearanceFields` |
+| Detalhe do grupo | `sharedGroupDetail.tsx` | Compõe `useSharedGroupDetail`, `useSharedGroupTransactionsPaginated`, `useSharedGroupDetailActions`, `MonthNavigator`, `MonthlySummaryCard`, `MemberBalancesCard`, `SettlementTransfersCard`, `PaginatedList`, `DetailHeaderActions`, `SharedGroupDetailState` e `DetailModals` |
+| Seletor de grupo | `sharedGroupSelect.tsx` | `EntitySelector` com `selectionStore` compondo `useSharedGroups` e `SharedGroupSelectItem` |
+| Adicionar conta no grupo | `sharedGroupAddTransaction.tsx` | Rota em stack de `AddTransactionScreen` pré-vinculado ao grupo (`SharedExpenseSection` + `useTransactionSharedGroup`) |

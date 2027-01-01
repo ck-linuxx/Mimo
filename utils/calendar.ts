@@ -22,6 +22,14 @@ export function formatFullDate(timestamp: number): string {
   return `${WEEKDAY_FULL[d.getDay()]}, ${d.getDate()} de ${MONTH_NAMES[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
 }
 
+/**
+ * Formats a timestamp or Date as a short Brazilian date (e.g. "23/12").
+ */
+export function formatShortDatePtBR(date: number | Date): string {
+  const d = typeof date === 'number' ? new Date(date) : date;
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
 export function toDayKey(ts: number | Date): string {
   const d = typeof ts === 'number' ? new Date(ts) : ts;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

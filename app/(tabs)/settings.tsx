@@ -10,10 +10,8 @@ import { useSettings } from 'hooks/useSettings';
 import { useAccounts } from 'hooks/useAccounts';
 import { useCards } from 'hooks/useCards';
 import { useGoals } from 'hooks/useGoals';
-import {
-  useSharedGroups,
-  type SharedGroupOverviewItem,
-} from 'hooks/sharedGroups/useSharedGroups';
+import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
+import { SettingsSharedGroupsCard } from 'components/sharedGroups/SettingsSharedGroupsCard';
 import { useCustomAlert } from 'hooks/useCustomAlert';
 import { useExportData } from 'hooks/useExportData';
 import { useAccountBalance } from 'hooks/useAccountBalance';
@@ -382,65 +380,6 @@ function SectionLabel({ label }: { label: string }) {
     <Text className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-light-text-secondary dark:text-dark-text-secondary">
       {label}
     </Text>
-  );
-}
-
-function SharedGroupSettingsItem({ item }: { item: SharedGroupOverviewItem }) {
-  const { theme } = useTheme();
-  const colors = theme === 'dark' ? darkColors : lightColors;
-  const router = useRouter();
-  const accentColor = item.group.color ?? colors.primaryGold;
-  const iconName = (item.group.icon ??
-    'users') as React.ComponentProps<typeof Feather>['name'];
-
-  const scale = useSharedValue(1);
-  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
-  const handlePressIn = useCallback(() => {
-    scale.value = withSpring(0.97, SPRING_BOUNCE);
-  }, [scale]);
-  const handlePressOut = useCallback(() => {
-    scale.value = withSpring(1, SPRING_BOUNCE);
-  }, [scale]);
-
-  return (
-    <TouchableOpacity
-      onPress={() => router.push(`/(stack)/sharedGroupDetail?id=${item.group.id}`)}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      activeOpacity={1}
-      className="mb-3">
-      <Animated.View
-        className="flex-row items-center rounded-2xl bg-light-icon-background p-4 dark:bg-dark-icon-background"
-        style={[animStyle, { borderWidth: 1, borderColor: colors.borderColor }]}>
-        <View
-          className="mr-3 h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: accentColor + '20' }}>
-          <Feather name={iconName} size={20} color={accentColor} />
-        </View>
-        <View className="flex-1">
-          <Text
-            className="text-sm font-semibold"
-            style={{ color: colors.textPrimary }}
-            numberOfLines={1}>
-            {item.group.name}
-          </Text>
-          <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>
-            {item.activeMembers.length} pessoas · Sua parte:{' '}
-            {formatCurrency(item.currentMonthOwnerQuota)}
-          </Text>
-        </View>
-        <View className="mr-2 items-end">
-          <Text className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-            {formatCurrency(item.currentMonthTotal)}
-          </Text>
-          <Text className="text-xs" style={{ color: colors.textSecondary }}>
-            total mês
-          </Text>
-        </View>
-        <Feather name="chevron-right" size={16} color={colors.disabled} />
-      </Animated.View>
-    </TouchableOpacity>
   );
 }
 
@@ -824,25 +763,12 @@ export default function SettingsScreen() {
               />
             ))}
 
-          {activeTab === 'groups' && loadingSharedGroups && (
-            <View className="items-center py-6">
-              <ActivityIndicator color={colors.primaryGold} />
-            </View>
+          {activeTab === 'groups' && (
+            <SettingsSharedGroupsCard
+              items={sharedGroupsData}
+              loading={loadingSharedGroups}
+            />
           )}
-          {activeTab === 'groups' && !loadingSharedGroups && sharedGroupsData.length === 0 && (
-            <View className="items-center py-6">
-              <Feather name="users" size={32} color={colors.disabled} />
-              <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
-                Nenhum grupo compartilhado cadastrado
-              </Text>
-            </View>
-          )}
-          {activeTab === 'groups' &&
-            !loadingSharedGroups &&
-            sharedGroupsData.length > 0 &&
-            sharedGroupsData.map((groupItem) => (
-              <SharedGroupSettingsItem key={groupItem.group.id} item={groupItem} />
-            ))}
         </View>
 
         {isNotebookMode ? (

@@ -27,6 +27,8 @@
 
 > **Comentários apenas de documentação:** Adicione **somente** comentários de documentação JSDoc (`/** ... */`) em **inglês**. Qualquer outro tipo de comentário (`// ...`, `/* ... */` não-doc, `{/* ... */}` em JSX) **não deve** ser adicionado ao código, exceto diretivas estritamente necessárias de compilador/linter (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`). Ver [.agents/rules/comments.md](.agents/rules/comments.md).
 
+> **Componentização e reuso (obrigatório):** Antes de criar um componente, hook ou util, consulte o `CLAUDE.md` da pasta (`components/CLAUDE.md`, `components/sharedGroups/CLAUDE.md`, `hooks/CLAUDE.md`, `utils/CLAUDE.md`) e reutilize o que já existe — cada item documentado traz a linha "Não recriar". Limites alvo: telas em `app/` ≤ 250 linhas, componentes ≤ 200, hooks ≤ 200, services/utils ≤ 400. Telas só compõem componentes e hooks; lógica de formulário vai em hooks, consultas Drizzle em `services/`, formatação em `utils/` (nunca formatar data/valor inline). Ao criar/alterar componente, hook ou util, atualize o `CLAUDE.md` correspondente descrevendo o que faz e suas props principais.
+
 ## Convenção
 
 Toda pasta de funcionalidade **deve** conter um `CLAUDE.md` próprio descrevendo:

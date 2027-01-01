@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { darkColors, lightColors, useTheme } from 'themes';
@@ -9,10 +9,11 @@ import { ActionButton } from 'components/ActionButton';
 import { CustomAlert } from 'components/CustomAlert';
 import { Loading } from 'components/Loading';
 import { SharedGroupCard } from 'components/sharedGroups/SharedGroupCard';
+import { SharedGroupsEmptyState } from 'components/sharedGroups/SharedGroupsEmptyState';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import { useCustomAlert } from 'hooks/useCustomAlert';
-import { useSharedGroups, type SharedGroupOverviewItem } from 'hooks/sharedGroups/useSharedGroups';
-import { archiveSharedGroup } from 'services/sharedGroups/sharedGroupService';
+import { useArchiveSharedGroup } from 'hooks/sharedGroups/useArchiveSharedGroup';
+import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
 
 /**
  * Stack screen listing all shared expense groups and providing quick creation access.
@@ -28,26 +29,12 @@ export default function SharedGroupsManageScreen() {
   const { alertConfig, visible, hideAlert, showDestructive, showError, showSuccess } =
     useCustomAlert();
 
-  const handleArchive = useCallback(
-    (item: SharedGroupOverviewItem) => {
-      showDestructive(
-        'Arquivar grupo?',
-        `Deseja arquivar "${item.group.name}"?\n\nTodo o histórico é preservado, o grupo sai das listagens ativas e as cobranças consolidadas futuras automáticas passam para canceladas (recorrências manuais são apenas desvinculadas).`,
-        () => {
-          try {
-            archiveSharedGroup(item.group.id);
-            refetch();
-            showSuccess('Grupo arquivado!', undefined, 1100);
-          } catch (e) {
-            showError('Erro ao arquivar', e instanceof Error ? e.message : 'Erro inesperado');
-          }
-        },
-        undefined,
-        'Arquivar'
-      );
-    },
-    [refetch, showDestructive, showError, showSuccess]
-  );
+  const { confirmArchiveGroup } = useArchiveSharedGroup({
+    showDestructive,
+    showSuccess,
+    showError,
+    onArchived: refetch,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -92,29 +79,11 @@ export default function SharedGroupsManageScreen() {
             <SharedGroupCard
               item={item}
               onPress={() => router.push(`/(stack)/sharedGroupDetail?id=${item.group.id}`)}
-              onArchive={() => handleArchive(item)}
+              onArchive={() => confirmArchiveGroup(item.group.id, item.group.name)}
             />
           )}
           ListEmptyComponent={
-            <View className="items-center justify-center py-20">
-              <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-light-icon-background dark:bg-dark-icon-background">
-                <Feather name="users" size={28} color={colors.textSecondary} />
-              </View>
-              <Text className="text-lg font-medium text-light-text-secondary dark:text-dark-text-secondary">
-                Nenhum grupo criado
-              </Text>
-              <Text className="mt-1 px-6 text-center text-sm text-light-text-secondary opacity-75 dark:text-dark-text-secondary">
-                Crie um grupo para dividir despesas e acompanhar quem pagou a mais
-              </Text>
-              <TouchableOpacity
-                className="mt-5 rounded-2xl bg-light-primary-gold px-6 py-3 dark:bg-dark-primary-gold"
-                onPress={() => router.push('/(stack)/sharedGroupCreate')}
-                activeOpacity={0.8}>
-                <Text className="text-base font-bold text-light-primary-gold-contrast dark:text-dark-primary-gold-contrast">
-                  Criar primeiro grupo
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <SharedGroupsEmptyState onCreate={() => router.push('/(stack)/sharedGroupCreate')} />
           }
         />
       )}

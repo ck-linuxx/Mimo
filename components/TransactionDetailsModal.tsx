@@ -13,13 +13,13 @@ import { TransactionDetailsHeader } from 'components/TransactionDetailsHeader';
 import { BankDivergenceAccordion } from 'components/pluggy/BankDivergenceAccordion';
 import { LinkedPluggyTransactionsCard } from 'components/pluggy/LinkedPluggyTransactionsCard';
 import { LinkedSharedTransactionsCard } from 'components/sharedGroups/LinkedSharedTransactionsCard';
+import { SharedMemberDetailRow } from 'components/sharedGroups/SharedTransactionBadge';
 import { useAttachments } from 'hooks/useAttachments';
 import { useGroupPaidCount } from 'hooks/transactions/useGroupPaidCount';
 import { useGroupAttachments } from 'hooks/attachments/useGroupAttachments';
 import type { TransactionWithCategory, Attachment } from 'types';
 import { formatFullDate } from 'utils/calendar';
 import { paginateItems } from 'utils/pagination';
-import { getMemberDisplayName } from 'utils/sharedGroups/sharedCalculations';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 
 interface TransactionDetailsModalProps {
@@ -203,14 +203,7 @@ export function TransactionDetailsModal({
                   <InfoRow icon={paymentIcon} label="Tipo de pagamento" value={paymentLabel} />
 
                   {transaction.sharedMember && (
-                    <>
-                      <View className="h-[1px] bg-light-icon-background dark:bg-dark-icon-background" />
-                      <InfoRow
-                        icon="user"
-                        label="Responsável na Conta"
-                        value={getMemberDisplayName(transaction.sharedMember, 'app')}
-                      />
-                    </>
+                    <SharedMemberDetailRow sharedMember={transaction.sharedMember} />
                   )}
 
                   {pluggyStaging && hasBankDivergence && (

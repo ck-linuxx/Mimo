@@ -8,6 +8,7 @@ import { useCategories } from 'hooks/useCategories';
 import { useAccounts } from 'hooks/useAccounts';
 import { useCards } from 'hooks/useCards';
 import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
+import { ImportSharedGroupSection } from 'components/sharedGroups/SharedExpenseSection';
 import { ActionButton } from 'components/ActionButton';
 import { AppButton } from 'components/AppButton';
 import { DatePicker } from 'components/DatePicker';
@@ -392,75 +393,20 @@ export function ImportEditModal({ visible, item, onConfirm, onClose }: ImportEdi
               placeholderTextColor={colors.textSecondary}
             />
 
-            {sharedGroups.length > 0 && (
-              <View className="mb-2">
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    const next = !isShared;
-                    setIsShared(next);
-                    if (next && !sharedGroupId) {
-                      setSharedGroupId(sharedGroups[0]?.group.id ?? null);
-                    }
-                  }}
-                  className="flex-row items-center rounded-xl p-3"
-                  style={{
-                    backgroundColor: colors.iconBackground,
-                    borderWidth: 1,
-                    borderColor: isShared ? colors.primaryGold : colors.borderColor,
-                  }}>
-                  <View
-                    className="mr-3 h-5 w-5 items-center justify-center rounded"
-                    style={{
-                      backgroundColor: isShared ? colors.primaryGold : 'transparent',
-                      borderWidth: 2,
-                      borderColor: isShared ? colors.primaryGold : colors.borderColor,
-                    }}>
-                    {isShared && (
-                      <Feather name="check" size={13} color={colors.primaryGoldContrast} />
-                    )}
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs font-bold text-light-text-primary dark:text-dark-text-primary">
-                      Importar para grupo compartilhado
-                    </Text>
-                    <Text className="text-[11px] text-light-text-secondary dark:text-dark-text-secondary">
-                      Entra no grupo como usuário &quot;Eu&quot;
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-
-                {isShared && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 8, paddingTop: 10 }}>
-                    {sharedGroups.map((sg) => {
-                      const selected = sharedGroupId === sg.group.id;
-                      const gColor = sg.group.color ?? colors.primaryGold;
-                      return (
-                        <TouchableOpacity
-                          key={sg.group.id}
-                          onPress={() => setSharedGroupId(sg.group.id)}
-                          className="flex-row items-center gap-1.5 rounded-xl px-3 py-2"
-                          style={{
-                            backgroundColor: selected ? gColor + '25' : colors.iconBackground,
-                            borderWidth: 1,
-                            borderColor: selected ? gColor : colors.borderColor,
-                          }}>
-                          <Feather name="users" size={12} color={gColor} />
-                          <Text
-                            className="text-xs font-semibold"
-                            style={{ color: selected ? gColor : colors.textPrimary }}>
-                            {sg.group.name}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-              </View>
-            )}
+            <ImportSharedGroupSection
+              groups={sharedGroups}
+              isShared={isShared}
+              selectedGroupId={sharedGroupId}
+              onToggleShared={(next) => {
+                setIsShared(next);
+                if (next && !sharedGroupId) {
+                  setSharedGroupId(sharedGroups[0]?.group.id ?? null);
+                }
+              }}
+              onSelectGroupId={setSharedGroupId}
+              subtitle='Entra no grupo como usuário "Eu"'
+              compact
+            />
           </ScrollView>
 
           <View className="mt-4">

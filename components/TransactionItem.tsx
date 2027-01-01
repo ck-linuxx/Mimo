@@ -12,7 +12,7 @@ import { TransactionDetailsModal } from 'components/TransactionDetailsModal';
 import { ReceiptModal } from 'components/ReceiptModal';
 import type { TransactionWithCategory, EditScope } from 'types';
 import { formatCurrency } from 'utils/formatCurrency';
-import { getMemberDisplayName } from 'utils/sharedGroups/sharedCalculations';
+import { SharedTransactionBadge } from 'components/sharedGroups/SharedTransactionBadge';
 
 interface TransactionItemProps {
   transaction: TransactionWithCategory;
@@ -245,52 +245,10 @@ export function TransactionItem({
                     </Text>
                   </View>
                 )}
-                {transaction.consolidatedSharedGroupId && (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: colors.primaryGold + '22',
-                      paddingHorizontal: 6,
-                      paddingVertical: 1.5,
-                      borderRadius: 6,
-                    }}>
-                    <Feather name="users" size={9} color={colors.primaryGold} />
-                    <Text style={{ color: colors.primaryGold, fontSize: 10, fontWeight: '700' }}>
-                      Rateio
-                    </Text>
-                  </View>
-                )}
-                {transaction.sharedMember && (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: transaction.sharedMember.color + '22',
-                      paddingHorizontal: 6,
-                      paddingVertical: 1.5,
-                      borderRadius: 6,
-                    }}>
-                    <View
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: transaction.sharedMember.color,
-                      }}
-                    />
-                    <Text
-                      style={{
-                        color: transaction.sharedMember.color,
-                        fontSize: 10,
-                        fontWeight: '700',
-                      }}>
-                      {getMemberDisplayName(transaction.sharedMember, 'app')}
-                    </Text>
-                  </View>
-                )}
+                <SharedTransactionBadge
+                  consolidatedSharedGroupId={transaction.consolidatedSharedGroupId}
+                  sharedMember={transaction.sharedMember}
+                />
               </View>
 
               <Text

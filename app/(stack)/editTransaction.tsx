@@ -22,9 +22,6 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import { asc, eq } from 'drizzle-orm';
-import { db } from 'db/client';
-import { sharedGroupMembers, sharedGroups } from 'db/schema';
 import { ScreenWrapper, TAB_BAR_HEIGHT } from 'components/ScreenWrapper';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import { ActionButton } from 'components/ActionButton';
@@ -44,17 +41,13 @@ import type {
   Category,
   EditScope,
   AttachmentLocal,
-  SharedGroup,
-  SharedGroupMember,
 } from 'types';
 import { SPRING_MODAL } from 'constants/animations';
 import { FREQUENCY_OPTIONS } from 'utils/transactionLabels';
 import { buildFormPatch } from 'utils/buildFormPatch';
 import { setSelectionCallback } from 'utils/selectionStore';
-import {
-  getMemberDisplayName,
-  isMemberActiveAt,
-} from 'utils/sharedGroups/sharedCalculations';
+import { SharedExpenseSection } from 'components/sharedGroups/SharedExpenseSection';
+import { useTransactionSharedGroup } from 'hooks/sharedGroups/useTransactionSharedGroup';
 
 const getFieldError = (error: unknown): string => {
   if (typeof error === 'string') return error;
@@ -131,26 +124,6 @@ export default function EditTransactionScreen() {
     color: params.categoryColor || colors.primaryGold,
   });
 
-  const [selectedSharedGroup, setSelectedSharedGroup] = useState<SharedGroup | null>(() => {
-    if (!params.currentSharedGroupId) return null;
-    return (
-      db
-        .select()
-        .from(sharedGroups)
-        .where(eq(sharedGroups.id, params.currentSharedGroupId))
-        .get() ?? null
-    );
-  });
-  const [groupMembers, setGroupMembers] = useState<SharedGroupMember[]>(() => {
-    if (!params.currentSharedGroupId) return [];
-    return db
-      .select()
-      .from(sharedGroupMembers)
-      .where(eq(sharedGroupMembers.groupId, params.currentSharedGroupId))
-      .orderBy(asc(sharedGroupMembers.createdAt))
-      .all();
-  });
-
   const scopeOptions: { value: EditScope; label: string; description: string }[] = [
     { value: 'only_this',        label: 'Apenas esta',     description: 'Edita somente a transação atual' },
     { value: 'from_this_forward', label: 'Esta e futuras', description: 'Edita esta e as próximas do grupo' },
@@ -204,8 +177,7 @@ export default function EditTransactionScreen() {
       }
 
       if (value.isShared && value.sharedMemberId) {
-        const chosenMember = groupMembers.find((m) => m.id === value.sharedMemberId);
-        if (!chosenMember || !isMemberActiveAt(chosenMember, value.date.getTime())) {
+        if (!isSelectedMemberActiveAt(value.sharedMemberId, value.date.getTime())) {
           showError(
             'Participante arquivado nesta data',
             'Selecione uma pessoa ativa na data da transação para que a conta seja contabilizada no grupo.'
@@ -326,41 +298,27 @@ export default function EditTransactionScreen() {
     [],
   );
 
-  const applySharedGroupSelection = useCallback(
-    (group: SharedGroup) => {
-      setSelectedSharedGroup(group);
-      form.setFieldValue('sharedGroupId', group.id);
-      const members = db
-        .select()
-        .from(sharedGroupMembers)
-        .where(eq(sharedGroupMembers.groupId, group.id))
-        .orderBy(asc(sharedGroupMembers.createdAt))
-        .all();
-      setGroupMembers(members);
-      const currentTxDate = form.getFieldValue('date')?.getTime() ?? Date.now();
-      const activeList = members.filter((m) => isMemberActiveAt(m, currentTxDate));
-      const defaultMember = activeList.find((m) => m.isOwner) ?? activeList[0] ?? members[0];
-      form.setFieldValue('sharedMemberId', defaultMember?.id ?? '');
-    },
-    [form],
-  );
+  const {
+    selectedSharedGroup,
+    applySharedGroupSelection,
+    resetSharedGroup,
+    syncMemberOnDateChange,
+    isSelectedMemberActiveAt,
+    groupMembers,
+  } = useTransactionSharedGroup({
+    initialGroupId: params.currentSharedGroupId,
+    getTxDateMs: () => form.getFieldValue('date')?.getTime() ?? Date.now(),
+    getCurrentMemberId: () => form.getFieldValue('sharedMemberId'),
+    onGroupIdChange: (id) => form.setFieldValue('sharedGroupId', id),
+    onMemberIdChange: (id) => form.setFieldValue('sharedMemberId', id),
+  });
 
   const handleTransactionDateChange = useCallback(
     (nextDate: Date, fieldChange: (d: Date) => void) => {
       fieldChange(nextDate);
-      const currentMemberId = form.getFieldValue('sharedMemberId');
-      if (currentMemberId && groupMembers.length > 0) {
-        const selectedMember = groupMembers.find((m) => m.id === currentMemberId);
-        if (selectedMember && !isMemberActiveAt(selectedMember, nextDate.getTime())) {
-          const activeAtDate = groupMembers.filter((m) =>
-            isMemberActiveAt(m, nextDate.getTime()),
-          );
-          const fallback = activeAtDate.find((m) => m.isOwner) ?? activeAtDate[0];
-          form.setFieldValue('sharedMemberId', fallback?.id ?? '');
-        }
-      }
+      syncMemberOnDateChange(nextDate.getTime());
     },
-    [form, groupMembers],
+    [syncMemberOnDateChange],
   );
 
   const isIncome = params.currentType === TransactionTypeEnum.Income;
@@ -822,177 +780,35 @@ export default function EditTransactionScreen() {
         {!isConsolidatedSummary && (
           <form.Field name="isShared">
             {(sharedToggleField) => (
-              <View className="gap-3">
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => {
-                    const next = !sharedToggleField.state.value;
-                    sharedToggleField.handleChange(next);
-                    if (!next) {
-                      setSelectedSharedGroup(null);
-                      setGroupMembers([]);
-                      form.setFieldValue('sharedGroupId', '');
-                      form.setFieldValue('sharedMemberId', '');
-                    }
-                  }}
-                  className="flex-row items-center rounded-xl p-4"
-                  style={{
-                    backgroundColor: colors.cardBackground,
-                    borderWidth: 1,
-                    borderColor: sharedToggleField.state.value
-                      ? colors.primaryGold
-                      : colors.borderColor,
-                  }}>
-                  <View
-                    className="mr-3 h-5 w-5 items-center justify-center rounded"
-                    style={{
-                      backgroundColor: sharedToggleField.state.value
-                        ? colors.primaryGold
-                        : 'transparent',
-                      borderWidth: 2,
-                      borderColor: sharedToggleField.state.value
-                        ? colors.primaryGold
-                        : colors.borderColor,
-                    }}>
-                    {sharedToggleField.state.value && (
-                      <Feather name="check" size={13} color={colors.primaryGoldContrast} />
-                    )}
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
-                      Pertence a grupo compartilhado
-                    </Text>
-                    <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>
-                      Move a transação para o grupo (removendo da listagem principal)
-                    </Text>
-                  </View>
-                  <Feather
-                    name="users"
-                    size={16}
-                    color={
-                      sharedToggleField.state.value ? colors.primaryGold : colors.textSecondary
-                    }
+              <form.Subscribe
+                selector={(s) => ({
+                  sharedGroupId: s.values.sharedGroupId,
+                  sharedMemberId: s.values.sharedMemberId,
+                  date: s.values.date,
+                })}>
+                {({ sharedGroupId, sharedMemberId, date }) => (
+                  <SharedExpenseSection
+                    isShared={sharedToggleField.state.value}
+                    onToggleShared={(next) => {
+                      sharedToggleField.handleChange(next);
+                      if (!next) {
+                        resetSharedGroup();
+                      }
+                    }}
+                    selectedGroup={selectedSharedGroup}
+                    sharedGroupId={sharedGroupId}
+                    onSelectGroup={applySharedGroupSelection}
+                    groupMembers={groupMembers}
+                    selectedMemberId={sharedMemberId}
+                    onSelectMember={(id) => form.setFieldValue('sharedMemberId', id)}
+                    txDateMs={date.getTime()}
+                    toggleTitle="Pertence a grupo compartilhado"
+                    toggleSubtitle="Move a transação para o grupo (removendo da listagem principal)"
+                    memberLabel="Pessoa na conta"
+                    compact
                   />
-                </TouchableOpacity>
-
-                {sharedToggleField.state.value && (
-                  <View className="gap-3">
-                    <form.Field name="sharedGroupId">
-                      {(groupField) => (
-                        <TouchableOpacity
-                          activeOpacity={0.75}
-                          onPress={() => {
-                            setSelectionCallback<SharedGroup>('sharedGroup', (grp) => {
-                              applySharedGroupSelection(grp);
-                            });
-                            router.push({
-                              pathname: '/(stack)/sharedGroupSelect',
-                              params: { selectedId: groupField.state.value },
-                            });
-                          }}
-                          className="flex-row items-center justify-between rounded-xl p-4"
-                          style={{
-                            backgroundColor: colors.cardBackground,
-                            borderWidth: 1,
-                            borderColor: colors.borderColor,
-                          }}>
-                          {selectedSharedGroup ? (
-                            <View className="flex-row items-center gap-3">
-                              <View
-                                className="h-9 w-9 items-center justify-center rounded-lg"
-                                style={{
-                                  backgroundColor:
-                                    (selectedSharedGroup.color ?? colors.primaryGold) + '20',
-                                }}>
-                                <Feather
-                                  name={
-                                    (selectedSharedGroup.icon ??
-                                      'users') as React.ComponentProps<typeof Feather>['name']
-                                  }
-                                  size={18}
-                                  color={selectedSharedGroup.color ?? colors.primaryGold}
-                                />
-                              </View>
-                              <Text
-                                className="text-sm font-semibold"
-                                style={{ color: colors.textPrimary }}>
-                                {selectedSharedGroup.name}
-                              </Text>
-                            </View>
-                          ) : (
-                            <Text className="text-sm" style={{ color: colors.textSecondary }}>
-                              Selecionar grupo compartilhado
-                            </Text>
-                          )}
-                          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
-                        </TouchableOpacity>
-                      )}
-                    </form.Field>
-
-                    {selectedSharedGroup && groupMembers.length > 0 && (
-                      <form.Field name="sharedMemberId">
-                        {(memberField) => (
-                          <form.Subscribe selector={(s) => s.values.date}>
-                            {(txDate) => {
-                              const eligibleMembers = groupMembers.filter((m) =>
-                                isMemberActiveAt(m, txDate.getTime()),
-                              );
-                              return (
-                                <View
-                                  className="rounded-xl p-4"
-                                  style={{
-                                    backgroundColor: colors.cardBackground,
-                                    borderWidth: 1,
-                                    borderColor: colors.borderColor,
-                                  }}>
-                                  <Text
-                                    className="mb-2 text-xs font-bold uppercase tracking-wider"
-                                    style={{ color: colors.textSecondary }}>
-                                    Pessoa na conta
-                                  </Text>
-                                  <View className="flex-row flex-wrap gap-2">
-                                    {eligibleMembers.map((member) => {
-                                      const selected = memberField.state.value === member.id;
-                                      return (
-                                        <TouchableOpacity
-                                          key={member.id}
-                                          activeOpacity={0.8}
-                                          onPress={() => memberField.handleChange(member.id)}
-                                          className="flex-row items-center gap-1.5 rounded-xl px-3 py-2"
-                                          style={{
-                                            backgroundColor: selected
-                                              ? member.color + '25'
-                                              : colors.iconBackground,
-                                            borderWidth: 1.5,
-                                            borderColor: selected
-                                              ? member.color
-                                              : colors.borderColor,
-                                          }}>
-                                          <View
-                                            className="h-2.5 w-2.5 rounded-full"
-                                            style={{ backgroundColor: member.color }}
-                                          />
-                                          <Text
-                                            className="text-xs font-semibold"
-                                            style={{
-                                              color: selected ? member.color : colors.textPrimary,
-                                            }}>
-                                            {getMemberDisplayName(member, 'app')}
-                                          </Text>
-                                        </TouchableOpacity>
-                                      );
-                                    })}
-                                  </View>
-                                </View>
-                              );
-                            }}
-                          </form.Subscribe>
-                        )}
-                      </form.Field>
-                    )}
-                  </View>
                 )}
-              </View>
+              </form.Subscribe>
             )}
           </form.Field>
         )}
