@@ -18,6 +18,10 @@ import {
   type StagingImportOverrides,
 } from 'utils/pluggy/mappersPluggy';
 import { findMatchCandidates, type MatchContext } from 'utils/pluggy/matchingPluggy';
+import {
+  getSharedGroupOwnerMember,
+  syncConsolidatedTransactionsForGroup,
+} from 'services/sharedGroups/sharedGroupService';
 
 const BATCH_SIZE = 10;
 
@@ -109,6 +113,12 @@ export function importStagingTransaction(
 
   let finalId = '';
   const now = Date.now();
+  const resolvedOverrides: StagingImportOverrides = { ...overrides };
+  if (resolvedOverrides.sharedGroupId && !resolvedOverrides.sharedMemberId) {
+    const owner = getSharedGroupOwnerMember(resolvedOverrides.sharedGroupId);
+    resolvedOverrides.sharedMemberId = owner?.id ?? null;
+  }
+
   expo.withTransactionSync(() => {
     finalId = importSingleInTransaction(
       staging,
@@ -117,9 +127,13 @@ export function importStagingTransaction(
       allCats,
       existingExtMap,
       now,
-      overrides
+      resolvedOverrides
     );
   });
+
+  if (resolvedOverrides.sharedGroupId) {
+    syncConsolidatedTransactionsForGroup(resolvedOverrides.sharedGroupId);
+  }
 
   return finalId;
 }
@@ -210,6 +224,15 @@ export function undoStagingDecision(stagingId: string): void {
   if (!staging) return;
 
   const now = Date.now();
+  let affectedSharedGroupId: string | null = null;
+  if (staging.importedTransactionId) {
+    const linkedTx = db
+      .select({ sharedGroupId: transactions.sharedGroupId })
+      .from(transactions)
+      .where(eq(transactions.id, staging.importedTransactionId))
+      .get();
+    affectedSharedGroupId = linkedTx?.sharedGroupId ?? null;
+  }
 
   expo.withTransactionSync(() => {
     if (staging.reviewStatus === 'imported' && staging.importedTransactionId) {
@@ -291,6 +314,10 @@ export function undoStagingDecision(stagingId: string): void {
       .where(eq(pluggyTransactions.id, staging.id))
       .run();
   });
+
+  if (affectedSharedGroupId) {
+    syncConsolidatedTransactionsForGroup(affectedSharedGroupId);
+  }
 }
 
 /**
@@ -325,6 +352,17 @@ export function applyBankUpdateToTransaction(stagingId: string): void {
       .where(eq(pluggyTransactions.id, staging.id))
       .run();
   });
+
+  if (staging.importedTransactionId) {
+    const updatedTx = db
+      .select({ sharedGroupId: transactions.sharedGroupId })
+      .from(transactions)
+      .where(eq(transactions.id, staging.importedTransactionId))
+      .get();
+    if (updatedTx?.sharedGroupId) {
+      syncConsolidatedTransactionsForGroup(updatedTx.sharedGroupId);
+    }
+  }
 }
 
 /** Ignores the given IDs in batches of 10 items. */
@@ -488,7 +526,13 @@ export async function bulkImportConflictFree(
   const candidatePool = db
     .select()
     .from(transactions)
-    .where(and(isNull(transactions.externalId), ne(transactions.status, 'cancelled')))
+    .where(
+      and(
+        isNull(transactions.sharedGroupId),
+        isNull(transactions.externalId),
+        ne(transactions.status, 'cancelled')
+      )
+    )
     .all();
 
   const matchContext: MatchContext = { candidatePool, catMap: catNameMap };

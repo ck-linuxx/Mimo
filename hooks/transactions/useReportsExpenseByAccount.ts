@@ -51,6 +51,7 @@ export function useReportsExpenseByAccount(
           .innerJoin(accounts, eq(transactions.accountId, accounts.id))
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               eq(accounts.isActive, true),
               eq(transactions.type, TransactionTypeEnum.Expense),
               ne(transactions.status, TransactionStatusEnum.Cancelled),

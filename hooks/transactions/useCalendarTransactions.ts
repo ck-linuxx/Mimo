@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db } from 'db/client';
-import { and, gte, lte, desc, eq } from 'drizzle-orm';
+import { and, gte, isNull, lte, desc, eq } from 'drizzle-orm';
 import { transactions, categories, transactionGroups } from 'db/schema';
 import type { TransactionWithCategory } from 'types/transactionView';
 
@@ -20,7 +20,13 @@ export function useCalendarTransactions(year: number, month: number) {
         .from(transactions)
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .leftJoin(transactionGroups, eq(transactions.transactionGroupId, transactionGroups.id))
-        .where(and(gte(transactions.date, start), lte(transactions.date, end)))
+        .where(
+          and(
+            isNull(transactions.sharedGroupId),
+            gte(transactions.date, start),
+            lte(transactions.date, end),
+          ),
+        )
         .orderBy(desc(transactions.date))
         .all();
       setData(

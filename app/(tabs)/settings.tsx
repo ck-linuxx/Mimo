@@ -10,6 +10,10 @@ import { useSettings } from 'hooks/useSettings';
 import { useAccounts } from 'hooks/useAccounts';
 import { useCards } from 'hooks/useCards';
 import { useGoals } from 'hooks/useGoals';
+import {
+  useSharedGroups,
+  type SharedGroupOverviewItem,
+} from 'hooks/sharedGroups/useSharedGroups';
 import { useCustomAlert } from 'hooks/useCustomAlert';
 import { useExportData } from 'hooks/useExportData';
 import { useAccountBalance } from 'hooks/useAccountBalance';
@@ -381,6 +385,65 @@ function SectionLabel({ label }: { label: string }) {
   );
 }
 
+function SharedGroupSettingsItem({ item }: { item: SharedGroupOverviewItem }) {
+  const { theme } = useTheme();
+  const colors = theme === 'dark' ? darkColors : lightColors;
+  const router = useRouter();
+  const accentColor = item.group.color ?? colors.primaryGold;
+  const iconName = (item.group.icon ??
+    'users') as React.ComponentProps<typeof Feather>['name'];
+
+  const scale = useSharedValue(1);
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  const handlePressIn = useCallback(() => {
+    scale.value = withSpring(0.97, SPRING_BOUNCE);
+  }, [scale]);
+  const handlePressOut = useCallback(() => {
+    scale.value = withSpring(1, SPRING_BOUNCE);
+  }, [scale]);
+
+  return (
+    <TouchableOpacity
+      onPress={() => router.push(`/(stack)/sharedGroupDetail?id=${item.group.id}`)}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      activeOpacity={1}
+      className="mb-3">
+      <Animated.View
+        className="flex-row items-center rounded-2xl bg-light-icon-background p-4 dark:bg-dark-icon-background"
+        style={[animStyle, { borderWidth: 1, borderColor: colors.borderColor }]}>
+        <View
+          className="mr-3 h-10 w-10 items-center justify-center rounded-xl"
+          style={{ backgroundColor: accentColor + '20' }}>
+          <Feather name={iconName} size={20} color={accentColor} />
+        </View>
+        <View className="flex-1">
+          <Text
+            className="text-sm font-semibold"
+            style={{ color: colors.textPrimary }}
+            numberOfLines={1}>
+            {item.group.name}
+          </Text>
+          <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>
+            {item.activeMembers.length} pessoas · Sua parte:{' '}
+            {formatCurrency(item.currentMonthOwnerQuota)}
+          </Text>
+        </View>
+        <View className="mr-2 items-end">
+          <Text className="text-sm font-bold" style={{ color: colors.textPrimary }}>
+            {formatCurrency(item.currentMonthTotal)}
+          </Text>
+          <Text className="text-xs" style={{ color: colors.textSecondary }}>
+            total mês
+          </Text>
+        </View>
+        <Feather name="chevron-right" size={16} color={colors.disabled} />
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}
+
 export default function SettingsScreen() {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
@@ -406,6 +469,11 @@ export default function SettingsScreen() {
   const { data: accountsData, loading: loadingAccounts, refetch: refetchAccounts } = useAccounts();
   const { data: cardsData, loading: loadingCards, refetch: refetchCards } = useCards();
   const { data: goalsData, loading: loadingGoals, refetch: refetchGoals } = useGoals();
+  const {
+    data: sharedGroupsData,
+    loading: loadingSharedGroups,
+    refetch: refetchSharedGroups,
+  } = useSharedGroups();
 
   const cardIds = cardsData.map((c) => c.id);
   const { data: cardsPending, refetch: refetchCardsPending } = useCardsPendingTotals(cardIds);
@@ -416,14 +484,22 @@ export default function SettingsScreen() {
       refetchAccounts();
       refetchCards();
       refetchGoals();
+      refetchSharedGroups();
       refetchCardsPending();
       refetchPluggyBadge();
-    }, [refetchAccounts, refetchCards, refetchGoals, refetchCardsPending, refetchPluggyBadge])
+    }, [
+      refetchAccounts,
+      refetchCards,
+      refetchGoals,
+      refetchSharedGroups,
+      refetchCardsPending,
+      refetchPluggyBadge,
+    ])
   );
 
   const [isExporting, setIsExporting] = useState(false);
   const [isTogglingBiometrics, setIsTogglingBiometrics] = useState(false);
-  const [activeTab, setActiveTab] = useState<'accounts' | 'cards'>('accounts');
+  const [activeTab, setActiveTab] = useState<'accounts' | 'cards' | 'groups'>('accounts');
   const [isTogglingNotifications, setIsTogglingNotifications] = useState(false);
   const [isTogglingReceipt, setIsTogglingReceipt] = useState(false);
 
@@ -604,6 +680,13 @@ export default function SettingsScreen() {
       onPress: () => router.push('/goalsManage'),
     },
     {
+      icon: 'users' as const,
+      title: 'Despesas Compartilhadas',
+      subtitle: 'Rateio de contas da casa, saldos e Excel',
+      accentColor: colors.incomeColor,
+      onPress: () => router.push('/sharedGroupsManage'),
+    },
+    {
       icon: 'calendar' as const,
       title: 'Calendário de Transações',
       subtitle: 'Ver suas transações por dia como eventos',
@@ -647,14 +730,24 @@ export default function SettingsScreen() {
         <View className="mb-3 rounded-2xl bg-light-card-background p-4 dark:bg-dark-card-background">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="text-lg font-bold text-light-text-primary dark:text-dark-text-primary">
-              {activeTab === 'accounts' ? 'Minhas Contas' : 'Meus Cartões'}
+              {activeTab === 'accounts'
+                ? 'Minhas Contas'
+                : activeTab === 'cards'
+                  ? 'Meus Cartões'
+                  : 'Contas Compartilhadas'}
             </Text>
             <TouchableOpacity
               className="rounded-xl px-3 py-2"
               style={{ backgroundColor: colors.primaryGold + '20' }}
               activeOpacity={0.7}
               onPress={() =>
-                router.push(activeTab === 'accounts' ? '/accountCreate' : '/cardCreate')
+                router.push(
+                  activeTab === 'accounts'
+                    ? '/accountCreate'
+                    : activeTab === 'cards'
+                      ? '/cardCreate'
+                      : '/sharedGroupCreate'
+                )
               }>
               <Feather name="plus" size={20} color={colors.primaryGold} />
             </TouchableOpacity>
@@ -662,20 +755,21 @@ export default function SettingsScreen() {
 
           <View className="mb-4 flex-row gap-2">
             {[
-              { key: 'accounts' as const, label: 'Contas' },
-              { key: 'cards' as const, label: 'Cartões' },
-            ].map(({ key, label }) => {
+              { key: 'accounts' as const, label: 'Contas', icon: 'credit-card' as const },
+              { key: 'cards' as const, label: 'Cartões', icon: 'credit-card' as const },
+              { key: 'groups' as const, label: 'Rateio', icon: 'users' as const },
+            ].map(({ key, label, icon }) => {
               const isActive = activeTab === key;
               return (
                 <TouchableOpacity
                   key={key}
-                  className="flex-1 flex-row items-center justify-center gap-2 rounded-xl p-3"
+                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl p-3"
                   style={{ backgroundColor: isActive ? colors.primaryGold : colors.iconBackground }}
                   onPress={() => setActiveTab(key)}
                   activeOpacity={0.8}>
                   <Feather
-                    name="credit-card"
-                    size={16}
+                    name={icon}
+                    size={15}
                     color={isActive ? colors.primaryGoldContrast : colors.textSecondary}
                   />
                   <Text
@@ -706,12 +800,12 @@ export default function SettingsScreen() {
             accountsData.length > 0 &&
             accountsData.map((account) => <AccountCard key={account.id} item={account} />)}
 
-          {activeTab !== 'accounts' && loadingCards && (
+          {activeTab === 'cards' && loadingCards && (
             <View className="items-center py-6">
               <ActivityIndicator color={colors.primaryGold} />
             </View>
           )}
-          {activeTab !== 'accounts' && !loadingCards && cardsData.length === 0 && (
+          {activeTab === 'cards' && !loadingCards && cardsData.length === 0 && (
             <View className="items-center py-6">
               <Feather name="credit-card" size={32} color={colors.disabled} />
               <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
@@ -719,7 +813,7 @@ export default function SettingsScreen() {
               </Text>
             </View>
           )}
-          {activeTab !== 'accounts' &&
+          {activeTab === 'cards' &&
             !loadingCards &&
             cardsData.length > 0 &&
             cardsData.map((card) => (
@@ -728,6 +822,26 @@ export default function SettingsScreen() {
                 item={card}
                 pendingAmount={cardsPending.get(card.id) ?? 0}
               />
+            ))}
+
+          {activeTab === 'groups' && loadingSharedGroups && (
+            <View className="items-center py-6">
+              <ActivityIndicator color={colors.primaryGold} />
+            </View>
+          )}
+          {activeTab === 'groups' && !loadingSharedGroups && sharedGroupsData.length === 0 && (
+            <View className="items-center py-6">
+              <Feather name="users" size={32} color={colors.disabled} />
+              <Text className="mt-2 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                Nenhum grupo compartilhado cadastrado
+              </Text>
+            </View>
+          )}
+          {activeTab === 'groups' &&
+            !loadingSharedGroups &&
+            sharedGroupsData.length > 0 &&
+            sharedGroupsData.map((groupItem) => (
+              <SharedGroupSettingsItem key={groupItem.group.id} item={groupItem} />
             ))}
         </View>
 

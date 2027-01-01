@@ -53,6 +53,7 @@ export function useReportsSubscriptionCategoryTotals(
           .leftJoin(categories, eq(transactions.categoryId, categories.id))
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               gte(transactions.date, startTs),
               lte(transactions.date, endTs),
               eq(transactions.type, TransactionTypeEnum.Expense),

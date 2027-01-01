@@ -3,6 +3,8 @@ import type {
   Account,
   Card,
   FinancialGoal,
+  SharedGroup,
+  SharedGroupMember,
   TransactionGroup,
   Transaction,
   Attachment,
@@ -15,6 +17,8 @@ export interface BackupData {
   accounts: Account[];
   cards: Card[];
   financialGoals: FinancialGoal[];
+  sharedGroups?: SharedGroup[];
+  sharedGroupMembers?: SharedGroupMember[];
   transactionGroups: TransactionGroup[];
   transactions: Transaction[];
   attachmentsMeta: AttachmentMeta[];
@@ -32,6 +36,8 @@ export interface BackupCounts {
   accounts: number;
   cards: number;
   financialGoals: number;
+  sharedGroups?: number;
+  sharedGroupMembers?: number;
   transactionGroups: number;
   transactions: number;
   attachmentsMeta: number;

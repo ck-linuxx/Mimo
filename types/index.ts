@@ -21,6 +21,17 @@ export type { Settings } from './settings';
 export type { Attachment, NewAttachment, AttachmentLocal } from './attachment';
 export type { TransactionWithCategory } from './transactionView';
 
+export type {
+  SharedGroup,
+  NewSharedGroup,
+  SharedGroupMember,
+  NewSharedGroupMember,
+  SplitHistoryEntry,
+  MemberMonthlySummary,
+  SettlementTransfer,
+  SharedGroupMonthlyResult,
+} from './sharedGroup';
+
 export {
   TransactionSourceEnum,
   PluggyReviewStatusEnum,

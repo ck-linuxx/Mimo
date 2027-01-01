@@ -49,6 +49,7 @@ export function useReportsExpenseCategoryTotals(
           .leftJoin(categories, eq(transactions.categoryId, categories.id))
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.type, TransactionTypeEnum.Expense),
               ne(transactions.status, TransactionStatusEnum.Cancelled),
               or(

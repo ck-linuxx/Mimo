@@ -12,12 +12,14 @@ import { TransactionAttachmentsSection } from 'components/TransactionAttachments
 import { TransactionDetailsHeader } from 'components/TransactionDetailsHeader';
 import { BankDivergenceAccordion } from 'components/pluggy/BankDivergenceAccordion';
 import { LinkedPluggyTransactionsCard } from 'components/pluggy/LinkedPluggyTransactionsCard';
+import { LinkedSharedTransactionsCard } from 'components/sharedGroups/LinkedSharedTransactionsCard';
 import { useAttachments } from 'hooks/useAttachments';
 import { useGroupPaidCount } from 'hooks/transactions/useGroupPaidCount';
 import { useGroupAttachments } from 'hooks/attachments/useGroupAttachments';
 import type { TransactionWithCategory, Attachment } from 'types';
 import { formatFullDate } from 'utils/calendar';
 import { paginateItems } from 'utils/pagination';
+import { getMemberDisplayName } from 'utils/sharedGroups/sharedCalculations';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 
 interface TransactionDetailsModalProps {
@@ -200,6 +202,17 @@ export function TransactionDetailsModal({
                   <View className="h-[1px] bg-light-icon-background dark:bg-dark-icon-background" />
                   <InfoRow icon={paymentIcon} label="Tipo de pagamento" value={paymentLabel} />
 
+                  {transaction.sharedMember && (
+                    <>
+                      <View className="h-[1px] bg-light-icon-background dark:bg-dark-icon-background" />
+                      <InfoRow
+                        icon="user"
+                        label="Responsável na Conta"
+                        value={getMemberDisplayName(transaction.sharedMember, 'app')}
+                      />
+                    </>
+                  )}
+
                   {pluggyStaging && hasBankDivergence && (
                     <BankDivergenceAccordion
                       linkedItems={linkedPluggyItems}
@@ -250,9 +263,21 @@ export function TransactionDetailsModal({
                 annexes={annexes}
                 loadingAttachments={loadingAttachments}
                 loadingAnnexes={loadingAnnexes}
-                hasBottomMargin={linkedPluggyItems.length > 0}
+                hasBottomMargin={
+                  linkedPluggyItems.length > 0 || !!transaction.consolidatedSharedGroupId
+                }
                 onSelectAttachment={setSelectedAttachment}
               />
+
+              {transaction.consolidatedSharedGroupId && (
+                <View className={linkedPluggyItems.length > 0 ? 'mb-4' : undefined}>
+                  <LinkedSharedTransactionsCard
+                    sharedGroupId={transaction.consolidatedSharedGroupId}
+                    consolidatedPeriod={transaction.consolidatedPeriod ?? null}
+                    fallbackDate={transaction.date}
+                  />
+                </View>
+              )}
 
               {linkedPluggyItems.length > 0 && (
                 <LinkedPluggyTransactionsCard

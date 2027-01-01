@@ -3,6 +3,7 @@ import { db } from 'db/client';
 import { eq } from 'drizzle-orm';
 import { transactions, financialGoals } from 'db/schema';
 import { TransactionStatusEnum } from 'types';
+import { syncConsolidatedTransactionsForGroup } from 'services/sharedGroups/sharedGroupService';
 
 export function useUpdateTransactionStatus() {
   const [loading, setLoading] = useState(false);
@@ -43,6 +44,10 @@ export function useUpdateTransactionStatus() {
           }
         }
       });
+
+      if (tx?.sharedGroupId) {
+        syncConsolidatedTransactionsForGroup(tx.sharedGroupId);
+      }
 
       onSuccess?.();
     } catch (e) {

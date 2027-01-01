@@ -9,11 +9,11 @@ import Animated, {
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from 'themes';
 import { darkColors, lightColors } from 'themes/colors';
+import { SPRING_MODAL } from 'constants/animations';
 import { useCurrencyInput } from 'utils/useCurrencyInput';
+import { useSharedGroups } from 'hooks/sharedGroups/useSharedGroups';
 import { TransactionTypeEnum, TransactionStatusEnum } from 'types';
 import type { ImportedTransaction } from 'utils/importData/types';
-
-const SPRING_MODAL = { damping: 55, stiffness: 700 } as const;
 
 interface EditItemModalProps {
   visible: boolean;
@@ -48,6 +48,9 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
   const [type, setType] = useState<TransactionTypeEnum>(TransactionTypeEnum.Expense);
   const [status, setStatus] = useState<TransactionStatusEnum>(TransactionStatusEnum.Paid);
   const [dateStr, setDateStr] = useState('');
+  const [isShared, setIsShared] = useState(false);
+  const [sharedGroupId, setSharedGroupId] = useState<string | null>(null);
+  const { data: sharedGroups } = useSharedGroups();
   const { displayValue, numericValue, onChange: onAmountChange } = useCurrencyInput(0);
 
   const scale = useSharedValue(0.85);
@@ -66,6 +69,9 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
       setType(finalType);
       setStatus(finalStatus);
       setDateStr(tsToDateStr(finalDate));
+      const existingSharedId = item._edited?.sharedGroupId ?? null;
+      setIsShared(!!existingSharedId);
+      setSharedGroupId(existingSharedId);
       onAmountChange(String(Math.round(finalAmount * 100)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +97,7 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
       type,
       status,
       date: ts ?? item._edited?.date ?? item.date,
+      sharedGroupId: isShared ? sharedGroupId : null,
     };
     onSave(item._localId, updates);
     onClose();
@@ -219,6 +226,76 @@ export function EditItemModal({ visible, item, onSave, onClose }: EditItemModalP
                 );
               })}
             </View>
+
+            {sharedGroups.length > 0 && (
+              <View className="mb-2">
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    const next = !isShared;
+                    setIsShared(next);
+                    if (next && !sharedGroupId) {
+                      setSharedGroupId(sharedGroups[0]?.group.id ?? null);
+                    }
+                  }}
+                  className="flex-row items-center rounded-xl p-3"
+                  style={{
+                    backgroundColor: colors.iconBackground,
+                    borderWidth: 1.5,
+                    borderColor: isShared ? colors.primaryGold : colors.borderColor,
+                  }}>
+                  <View
+                    className="mr-3 h-5 w-5 items-center justify-center rounded"
+                    style={{
+                      backgroundColor: isShared ? colors.primaryGold : 'transparent',
+                      borderWidth: 2,
+                      borderColor: isShared ? colors.primaryGold : colors.borderColor,
+                    }}>
+                    {isShared && (
+                      <Feather name="check" size={13} color={colors.primaryGoldContrast} />
+                    )}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary">
+                      Importar para grupo compartilhado
+                    </Text>
+                    <Text className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
+                      Será vinculada automaticamente ao participante &quot;Eu&quot;
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                {isShared && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8, paddingTop: 10 }}>
+                    {sharedGroups.map((sg) => {
+                      const selected = sharedGroupId === sg.group.id;
+                      const gColor = sg.group.color ?? colors.primaryGold;
+                      return (
+                        <TouchableOpacity
+                          key={sg.group.id}
+                          onPress={() => setSharedGroupId(sg.group.id)}
+                          className="flex-row items-center gap-1.5 rounded-xl px-3 py-2"
+                          style={{
+                            backgroundColor: selected ? gColor + '25' : colors.iconBackground,
+                            borderWidth: 1,
+                            borderColor: selected ? gColor : colors.borderColor,
+                          }}>
+                          <Feather name="users" size={12} color={gColor} />
+                          <Text
+                            className="text-xs font-semibold"
+                            style={{ color: selected ? gColor : colors.textPrimary }}>
+                            {sg.group.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+              </View>
+            )}
           </ScrollView>
 
           <TouchableOpacity

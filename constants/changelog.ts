@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 /** All app releases, newest first. Only the first entry is shown in the UI. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.4.0',
+    date: '2027-01-01',
+    message:
+      'Agora você pode criar grupos de despesas compartilhadas, ajustar a divisão por pessoa, acompanhar quem deve pagar ou receber no mês, vincular a uma recorrência e exportar o rateio em Excel.',
+  },
+  {
     version: '1.3.0',
     date: '2026-12-23',
     message:

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ScrollView,
   Text,
@@ -10,11 +10,18 @@ import { Feather } from '@expo/vector-icons';
 import { db } from 'db/client';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import { useRouter } from 'expo-router';
-import { eq } from 'drizzle-orm';
-import { transactions, transactionGroups, financialGoals } from 'db/schema';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { asc, eq } from 'drizzle-orm';
+import {
+  transactions,
+  transactionGroups,
+  financialGoals,
+  sharedGroups,
+  sharedGroupMembers,
+} from 'db/schema';
 import { generateId } from 'utils/generateId';
 import { ScreenWrapper, useTabBarPadding } from 'components/ScreenWrapper';
+import { ScreenHeader } from 'components/ScreenHeader';
 import { useBreakpoint } from 'hooks/useBreakpoint';
 import {
   TransactionTypeEnum,
@@ -23,7 +30,14 @@ import {
   FrequencyEnum,
   AccountTypeEnum,
 } from 'types';
-import type { Category, Account, Card, FinancialGoal } from 'types';
+import type {
+  Category,
+  Account,
+  Card,
+  FinancialGoal,
+  SharedGroup,
+  SharedGroupMember,
+} from 'types';
 import { DatePicker } from 'components/DatePicker';
 import { darkColors, lightColors } from 'themes/colors';
 import { useTheme } from 'themes';
@@ -39,6 +53,11 @@ import {
 } from 'utils/transactionLabels';
 import { computeCardDueDate } from 'utils/cardDueDate';
 import { EntityIcon } from 'components/bank/BankLogo';
+import { syncConsolidatedTransactionsForGroup } from 'services/sharedGroups/sharedGroupService';
+import {
+  getMemberDisplayName,
+  isMemberActiveAt,
+} from 'utils/sharedGroups/sharedCalculations';
 
 interface FormValues {
   type: TransactionTypeEnum;
@@ -50,6 +69,9 @@ interface FormValues {
   cardId: string;
   goalId: string;
   goalWithdraw: boolean;
+  isShared: boolean;
+  sharedGroupId: string;
+  sharedMemberId: string;
   paymentType: PaymentType;
   installments: number;
   frequency: FrequencyEnum | '';
@@ -69,6 +91,9 @@ const formSchema = z
     cardId: z.string(),
     goalId: z.string(),
     goalWithdraw: z.boolean(),
+    isShared: z.boolean(),
+    sharedGroupId: z.string(),
+    sharedMemberId: z.string(),
     paymentType: z.union([z.literal('single'), z.enum(GroupTypeEnum)]),
     installments: z.number(),
     frequency: z.union([z.enum(FrequencyEnum), z.literal('')]),
@@ -91,6 +116,20 @@ const formSchema = z
         path: ['frequency'],
       });
     }
+    if (data.isShared && !data.sharedGroupId) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Selecione o grupo compartilhado',
+        path: ['sharedGroupId'],
+      });
+    }
+    if (data.isShared && !data.sharedMemberId) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Selecione a pessoa que está com esta transação na conta',
+        path: ['sharedMemberId'],
+      });
+    }
   });
 
 const defaultValues: FormValues = {
@@ -103,6 +142,9 @@ const defaultValues: FormValues = {
   cardId: '',
   goalId: '',
   goalWithdraw: false,
+  isShared: false,
+  sharedGroupId: '',
+  sharedMemberId: '',
   paymentType: 'single',
   installments: 2,
   frequency: '',
@@ -111,11 +153,18 @@ const defaultValues: FormValues = {
   isSubscription: false,
 };
 
-export default function AddTransaction() {
+export interface AddTransactionFormProps {
+  stackSharedGroupId?: string;
+}
+
+export function AddTransactionForm({ stackSharedGroupId }: AddTransactionFormProps) {
   const { theme } = useTheme();
   const colors = theme === 'dark' ? darkColors : lightColors;
   const { alertConfig, visible, hideAlert, showSuccess, showError, showWarning } = useCustomAlert();
   const router = useRouter();
+  const params = useLocalSearchParams<{ sharedGroupId?: string }>();
+  const effectiveSharedGroupId = stackSharedGroupId ?? params.sharedGroupId;
+  const isStackMode = Boolean(stackSharedGroupId);
   const { formMaxWidth, isNotebookMode } = useBreakpoint();
   const tabBarPadding = useTabBarPadding();
 
@@ -123,6 +172,8 @@ export default function AddTransaction() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<FinancialGoal | null>(null);
+  const [selectedSharedGroup, setSelectedSharedGroup] = useState<SharedGroup | null>(null);
+  const [groupMembers, setGroupMembers] = useState<SharedGroupMember[]>([]);
   const [showWithdrawTip, setShowWithdrawTip] = useState(false);
 
   const [amountDisplay, setAmountDisplay] = useState('');
@@ -138,7 +189,7 @@ export default function AddTransaction() {
         return;
       }
 
-      if (!value.accountId && !value.cardId) {
+      if (!value.isShared && !value.accountId && !value.cardId) {
         showWarning(
           'Selecione um método de pagamento',
           value.type === TransactionTypeEnum.Income
@@ -148,10 +199,23 @@ export default function AddTransaction() {
         return;
       }
 
+      if (value.isShared && value.sharedMemberId) {
+        const chosenMember = groupMembers.find((m) => m.id === value.sharedMemberId);
+        if (!chosenMember || !isMemberActiveAt(chosenMember, value.date.getTime())) {
+          showError(
+            'Participante arquivado nesta data',
+            'Selecione uma pessoa ativa na data da transação para que a conta seja contabilizada no grupo.',
+          );
+          return;
+        }
+      }
+
       try {
         const now = Date.now();
         const paidAt = value.status === TransactionStatusEnum.Paid ? now : null;
         const goalSign = value.goalWithdraw ? -1 : 1;
+        const resolvedSharedGroupId = value.isShared ? (value.sharedGroupId || null) : null;
+        const resolvedSharedMemberId = value.isShared ? (value.sharedMemberId || null) : null;
 
         if (value.paymentType === 'single') {
           const dueDate = selectedCard
@@ -172,6 +236,8 @@ export default function AddTransaction() {
             cardId: value.cardId || null,
             goalId: value.goalId || null,
             goalWithdraw: !!value.goalId && value.goalWithdraw,
+            sharedGroupId: resolvedSharedGroupId,
+            sharedMemberId: resolvedSharedMemberId,
             isSubscription: value.isSubscription,
             createdAt: now,
             updatedAt: now,
@@ -207,6 +273,8 @@ export default function AddTransaction() {
               accountId: value.accountId || null,
               cardId: value.cardId || null,
               goalId: value.goalId || null,
+              sharedGroupId: resolvedSharedGroupId,
+              sharedMemberId: resolvedSharedMemberId,
               totalInstallments: value.installments,
               startDate: value.date.getTime(),
               createdAt: now,
@@ -232,6 +300,8 @@ export default function AddTransaction() {
                 cardId: value.cardId || null,
                 goalId: value.goalId || null,
                 goalWithdraw: !!value.goalId && value.goalWithdraw,
+                sharedGroupId: resolvedSharedGroupId,
+                sharedMemberId: resolvedSharedMemberId,
                 transactionGroupId: groupId,
                 installmentNumber: i,
                 isSubscription: value.isSubscription,
@@ -265,6 +335,8 @@ export default function AddTransaction() {
               accountId: value.accountId || null,
               cardId: value.cardId || null,
               goalId: value.goalId || null,
+              sharedGroupId: resolvedSharedGroupId,
+              sharedMemberId: resolvedSharedMemberId,
               frequency: value.frequency as FrequencyEnum,
               startDate: value.date.getTime(),
               createdAt: now,
@@ -289,6 +361,8 @@ export default function AddTransaction() {
                 cardId: value.cardId || null,
                 goalId: value.goalId || null,
                 goalWithdraw: !!value.goalId && value.goalWithdraw,
+                sharedGroupId: resolvedSharedGroupId,
+                sharedMemberId: resolvedSharedMemberId,
                 transactionGroupId: groupId,
                 isSubscription: value.isSubscription,
                 createdAt: now,
@@ -309,6 +383,18 @@ export default function AddTransaction() {
           });
         }
 
+        if (resolvedSharedGroupId) {
+          syncConsolidatedTransactionsForGroup(resolvedSharedGroupId);
+        }
+
+        if (isStackMode) {
+          showSuccess('Transação criada com sucesso!', undefined, 1200);
+          setTimeout(() => {
+            router.back();
+          }, 1250);
+          return;
+        }
+
         showSuccess('Transação criada com sucesso!');
         form.reset();
         setAmountDisplay('');
@@ -317,6 +403,8 @@ export default function AddTransaction() {
         setSelectedAccount(null);
         setSelectedCard(null);
         setSelectedGoal(null);
+        setSelectedSharedGroup(null);
+        setGroupMembers([]);
         setInstallmentsDisplay('2');
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Erro inesperado';
@@ -352,23 +440,78 @@ export default function AddTransaction() {
     [],
   );
 
+  const applySharedGroupSelection = useCallback(
+    (group: SharedGroup) => {
+      setSelectedSharedGroup(group);
+      form.setFieldValue('sharedGroupId', group.id);
+      const members = db
+        .select()
+        .from(sharedGroupMembers)
+        .where(eq(sharedGroupMembers.groupId, group.id))
+        .orderBy(asc(sharedGroupMembers.createdAt))
+        .all();
+      setGroupMembers(members);
+      const currentTxDate = form.getFieldValue('date')?.getTime() ?? Date.now();
+      const activeList = members.filter((m) => isMemberActiveAt(m, currentTxDate));
+      const defaultMember = activeList.find((m) => m.isOwner) ?? activeList[0] ?? members[0];
+      form.setFieldValue('sharedMemberId', defaultMember?.id ?? '');
+    },
+    [form],
+  );
+
+  const handleTransactionDateChange = useCallback(
+    (nextDate: Date, fieldChange: (d: Date) => void) => {
+      fieldChange(nextDate);
+      const currentMemberId = form.getFieldValue('sharedMemberId');
+      if (currentMemberId && groupMembers.length > 0) {
+        const selectedMember = groupMembers.find((m) => m.id === currentMemberId);
+        if (selectedMember && !isMemberActiveAt(selectedMember, nextDate.getTime())) {
+          const activeAtDate = groupMembers.filter((m) =>
+            isMemberActiveAt(m, nextDate.getTime()),
+          );
+          const fallback = activeAtDate.find((m) => m.isOwner) ?? activeAtDate[0];
+          form.setFieldValue('sharedMemberId', fallback?.id ?? '');
+        }
+      }
+    },
+    [form, groupMembers],
+  );
+
+  useEffect(() => {
+    if (!effectiveSharedGroupId) return;
+    const found = db
+      .select()
+      .from(sharedGroups)
+      .where(eq(sharedGroups.id, effectiveSharedGroupId))
+      .get();
+    if (found) {
+      form.setFieldValue('isShared', true);
+      applySharedGroupSelection(found);
+    }
+  }, [effectiveSharedGroupId, applySharedGroupSelection, form]);
+
   return (
     <ScreenWrapper
       style={{ backgroundColor: colors.background }}
       maxWidth={isNotebookMode ? 880 : formMaxWidth ?? 640}
     >
-      <View className="px-6 pt-4 pb-2">
-        <Text className="text-2xl font-bold text-center" style={{ color: colors.textPrimary }}>
-          Adicionar Transação
-        </Text>
-      </View>
+      {isStackMode ? (
+        <ScreenHeader title="Adicionar Transação" onBack={() => router.back()} />
+      ) : (
+        <View className="px-6 pt-4 pb-2">
+          <Text className="text-2xl font-bold text-center" style={{ color: colors.textPrimary }}>
+            Adicionar Transação
+          </Text>
+        </View>
+      )}
 
       <ScrollView
-        className="flex-1 px-6"
+        className={isStackMode ? 'flex-1 px-5' : 'flex-1 px-6'}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: isNotebookMode ? 24 : 0,
-          paddingBottom: tabBarPadding + 16,
+          paddingHorizontal: !isStackMode && isNotebookMode ? 24 : 0,
+          paddingBottom: isStackMode ? 40 : tabBarPadding + 16,
           gap: 24,
         }}
       >
@@ -697,7 +840,7 @@ export default function AddTransaction() {
                 {(field) => (
                   <DatePicker
                     data={field.state.value}
-                    onChangeData={field.handleChange}
+                    onChangeData={(d) => handleTransactionDateChange(d, field.handleChange)}
                     label="Data da Transação"
                   />
                 )}
@@ -792,7 +935,7 @@ export default function AddTransaction() {
               {(field) => (
                 <DatePicker
                   data={field.state.value}
-                  onChangeData={field.handleChange}
+                  onChangeData={(d) => handleTransactionDateChange(d, field.handleChange)}
                   label="Data da Transação"
                 />
               )}
@@ -1295,6 +1438,203 @@ export default function AddTransaction() {
           }
         </form.Subscribe>
 
+        <form.Field name="isShared">
+          {(sharedToggleField) => (
+            <View className="gap-3">
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => {
+                  const next = !sharedToggleField.state.value;
+                  sharedToggleField.handleChange(next);
+                  if (!next) {
+                    setSelectedSharedGroup(null);
+                    setGroupMembers([]);
+                    form.setFieldValue('sharedGroupId', '');
+                    form.setFieldValue('sharedMemberId', '');
+                  }
+                }}
+                className="flex-row items-center rounded-xl p-4"
+                style={{
+                  backgroundColor: colors.cardBackground,
+                  borderWidth: 1,
+                  borderColor: sharedToggleField.state.value
+                    ? colors.primaryGold
+                    : colors.borderColor,
+                }}>
+                <View
+                  className="mr-3 h-5 w-5 items-center justify-center rounded"
+                  style={{
+                    backgroundColor: sharedToggleField.state.value
+                      ? colors.primaryGold
+                      : 'transparent',
+                    borderWidth: 2,
+                    borderColor: sharedToggleField.state.value
+                      ? colors.primaryGold
+                      : colors.borderColor,
+                  }}>
+                  {sharedToggleField.state.value && (
+                    <Feather name="check" size={14} color={colors.primaryGoldContrast} />
+                  )}
+                </View>
+                <View className="flex-1">
+                  <Text
+                    className="text-base font-medium"
+                    style={{ color: colors.textPrimary }}>
+                    Transação compartilhada (Grupo)
+                  </Text>
+                  <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>
+                    Inclui no rateio do grupo (propaga automaticamente em parcelas e recorrências)
+                  </Text>
+                </View>
+                <Feather
+                  name="users"
+                  size={18}
+                  color={
+                    sharedToggleField.state.value ? colors.primaryGold : colors.textSecondary
+                  }
+                />
+              </TouchableOpacity>
+
+              {sharedToggleField.state.value && (
+                <View className="gap-3">
+                  <form.Field name="sharedGroupId">
+                    {(groupField) => (
+                      <View>
+                        <TouchableOpacity
+                          className="flex-row items-center justify-between rounded-xl p-4"
+                          style={{
+                            backgroundColor: colors.cardBackground,
+                            borderWidth: 1,
+                            borderColor:
+                              groupField.state.meta.errors.length > 0
+                                ? colors.expenseColor
+                                : colors.borderColor,
+                          }}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            setSelectionCallback<SharedGroup>('sharedGroup', (grp) => {
+                              applySharedGroupSelection(grp);
+                            });
+                            router.push({
+                              pathname: '/(stack)/sharedGroupSelect',
+                              params: { selectedId: groupField.state.value },
+                            });
+                          }}>
+                          {selectedSharedGroup ? (
+                            <View className="flex-row items-center gap-3">
+                              <View
+                                className="h-10 w-10 items-center justify-center rounded-lg"
+                                style={{
+                                  backgroundColor:
+                                    (selectedSharedGroup.color ?? colors.primaryGold) + '20',
+                                }}>
+                                <Feather
+                                  name={
+                                    (selectedSharedGroup.icon ??
+                                      'users') as React.ComponentProps<typeof Feather>['name']
+                                  }
+                                  size={20}
+                                  color={selectedSharedGroup.color ?? colors.primaryGold}
+                                />
+                              </View>
+                              <View>
+                                <Text
+                                  className="text-base font-medium"
+                                  style={{ color: colors.textPrimary }}>
+                                  {selectedSharedGroup.name}
+                                </Text>
+                                <Text
+                                  className="text-xs"
+                                  style={{ color: colors.textSecondary }}>
+                                  Grupo selecionado
+                                </Text>
+                              </View>
+                            </View>
+                          ) : (
+                            <View className="flex-row items-center gap-3">
+                              <View
+                                className="h-10 w-10 items-center justify-center rounded-lg"
+                                style={{ backgroundColor: colors.iconBackground }}>
+                                <Feather name="users" size={20} color={colors.textSecondary} />
+                              </View>
+                              <Text className="text-base" style={{ color: colors.textSecondary }}>
+                                Selecionar grupo compartilhado
+                              </Text>
+                            </View>
+                          )}
+                          <Feather name="chevron-right" size={20} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </form.Field>
+
+                  {selectedSharedGroup && groupMembers.length > 0 && (
+                    <form.Field name="sharedMemberId">
+                      {(memberField) => (
+                        <form.Subscribe selector={(s) => s.values.date}>
+                          {(txDate) => {
+                            const eligibleMembers = groupMembers.filter((m) =>
+                              isMemberActiveAt(m, txDate.getTime()),
+                            );
+                            return (
+                              <View
+                                className="rounded-xl p-4"
+                                style={{
+                                  backgroundColor: colors.cardBackground,
+                                  borderWidth: 1,
+                                  borderColor: colors.borderColor,
+                                }}>
+                                <Text
+                                  className="mb-2.5 text-sm font-semibold"
+                                  style={{ color: colors.textPrimary }}>
+                                  Pessoa que está com esta transação na conta
+                                </Text>
+                                <View className="flex-row flex-wrap gap-2">
+                                  {eligibleMembers.map((member) => {
+                                    const selected = memberField.state.value === member.id;
+                                    return (
+                                      <TouchableOpacity
+                                        key={member.id}
+                                        activeOpacity={0.8}
+                                        onPress={() => memberField.handleChange(member.id)}
+                                        className="flex-row items-center gap-2 rounded-xl px-3.5 py-2.5"
+                                        style={{
+                                          backgroundColor: selected
+                                            ? member.color + '28'
+                                            : colors.iconBackground,
+                                          borderWidth: 1.5,
+                                          borderColor: selected
+                                            ? member.color
+                                            : colors.borderColor,
+                                        }}>
+                                        <View
+                                          className="h-2.5 w-2.5 rounded-full"
+                                          style={{ backgroundColor: member.color }}
+                                        />
+                                        <Text
+                                          className="text-sm font-semibold"
+                                          style={{
+                                            color: selected ? member.color : colors.textPrimary,
+                                          }}>
+                                          {getMemberDisplayName(member, 'app')}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    );
+                                  })}
+                                </View>
+                              </View>
+                            );
+                          }}
+                        </form.Subscribe>
+                      )}
+                    </form.Field>
+                  )}
+                </View>
+              )}
+            </View>
+          )}
+        </form.Field>
+
         <form.Field name="status">
           {(field) => (
             <View>
@@ -1449,5 +1789,9 @@ export default function AddTransaction() {
       />
     </ScreenWrapper>
   );
+}
+
+export default function AddTransaction() {
+  return <AddTransactionForm />;
 }
 

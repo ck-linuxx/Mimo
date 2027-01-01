@@ -38,6 +38,8 @@ export function useImportFromDb() {
         batchInsertOrReplace('accounts', data.accounts);
         batchInsertOrReplace('cards', data.cards);
         batchInsertOrReplace('financial_goals', data.financialGoals);
+        batchInsertOrReplace('shared_groups', data.sharedGroups);
+        batchInsertOrReplace('shared_group_members', data.sharedGroupMembers);
         batchInsertOrReplace('transaction_groups', data.transactionGroups);
         batchInsertOrReplace('transactions', data.transactions);
         batchInsertOrReplace('attachments', data.attachments);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db } from 'db/client';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { transactions } from 'db/schema';
 import { TransactionStatusEnum, TransactionTypeEnum } from 'types';
 import { getLastNMonths } from 'utils/billingCycle';
@@ -60,6 +60,7 @@ export function useCardMonthlyTotals(
           .from(transactions)
           .where(
             and(
+              isNull(transactions.sharedGroupId),
               eq(transactions.cardId, cardId),
               eq(transactions.type, TransactionTypeEnum.Expense),
               eq(transactions.status, TransactionStatusEnum.Paid),

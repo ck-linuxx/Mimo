@@ -44,6 +44,18 @@ Metas financeiras (ex: "Viagem para o Japão", "Reserva de emergência").
 - `deadline`: data limite opcional (timestamp ms).
 - `status`: `active` | `completed` | `cancelled`.
 
+### `shared_groups`
+Grupos de despesas compartilhadas / rateio (ex: "Contas da Casa").
+- `categoryId` / `accountId`: categoria e conta padrão para a transação recorrente consolidada na listagem principal.
+- `splitHistoryJson`: array JSON de snapshots `{ effectiveFrom, splits }` preservando porcentagens históricas ao adicionar/arquivar pessoas ou editar `%`.
+
+### `shared_group_members`
+Participantes de um grupo compartilhado (`"Eu"` + pessoas fictícias).
+- `isOwner`: identifica o usuário dono do app (`"Eu"`, não pode ser excluído nem arquivado).
+- `alias`: nome real / apelido livre digitado pelo usuário para substituir `"Eu"` em planilhas Excel compartilhadas e exibir `"<Alias> (Eu)"` no app.
+- `color`: cor hexadecimal obrigatória individual da pessoa para separação visual na UI e no Excel.
+- `archivedAt`: timestamp de arquivamento (nullable). Transações até `archivedAt` são exibidas/contabilizadas; transações após `archivedAt` são ignoradas.
+
 ### `transaction_groups`
 Template/agrupador para transações **parceladas** e **recorrentes**.
 - `type`: `installment` (parcelado) ou `recurring` (recorrente sem limite).
@@ -73,6 +85,8 @@ Ocorrências individuais de movimentações financeiras.
 - `source`: `'manual' | 'pluggy'` (default `'manual'`). Indica a origem da transação.
 - `externalId`: ID único da transação na Pluggy (nullable, índice único `transactions_external_id_idx`).
 - `externalStatus`: `'POSTED' | 'PENDING'` (nullable), status reportado pelo banco.
+- `sharedGroupId` / `sharedMemberId`: quando preenchidos, indicam que a transação pertence internamente a um grupo compartilhado (ficando oculta das queries pessoais da listagem principal, saldos e relatórios).
+- `consolidatedSharedGroupId` / `consolidatedPeriod` (`'YYYY-MM'`): identificam a transação recorrente consolidada na listagem principal (`sharedGroupId IS NULL`) cujo valor é sincronizado automaticamente com a parte do usuário dono no grupo.
 
 ---
 

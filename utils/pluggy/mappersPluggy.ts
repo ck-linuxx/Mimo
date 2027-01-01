@@ -130,6 +130,8 @@ export interface StagingImportOverrides {
   cardId?: string | null;
   goalId?: string | null;
   notes?: string | null;
+  sharedGroupId?: string | null;
+  sharedMemberId?: string | null;
 }
 
 /**
@@ -186,6 +188,8 @@ export function mapStagingToNewTransaction(
     source: 'pluggy',
     externalId: staging.externalId,
     externalStatus: staging.externalStatus ?? 'POSTED',
+    sharedGroupId: overrides.sharedGroupId ?? null,
+    sharedMemberId: overrides.sharedMemberId ?? null,
     createdAt: now,
     updatedAt: now,
   };

@@ -18,6 +18,12 @@ export default function StackGroupLayout() {
       <Stack.Screen name="goalsManage" />
       <Stack.Screen name="goalDetail" />
       <Stack.Screen name="goalEdit" />
+      <Stack.Screen name="sharedGroupsManage" />
+      <Stack.Screen name="sharedGroupCreate" />
+      <Stack.Screen name="sharedGroupEdit" />
+      <Stack.Screen name="sharedGroupDetail" />
+      <Stack.Screen name="sharedGroupSelect" />
+      <Stack.Screen name="sharedGroupAddTransaction" />
       <Stack.Screen name="editTransaction" />
       <Stack.Screen name="paymentMethodSelect" />
       <Stack.Screen name="accountCreate" />
